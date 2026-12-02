@@ -89,6 +89,8 @@ public final class BungeeSystem extends Plugin {
         DEFAULT_COMMANDS.put("support", List.of("support"));
         DEFAULT_COMMANDS.put("bugreport", List.of("bugreport", "bug"));
         DEFAULT_COMMANDS.put("ticket", List.of("ticket", "tickets"));
+        DEFAULT_COMMANDS.put("rejoin", List.of("rejoin", "zurück", "zurueck"));
+        DEFAULT_COMMANDS.put("serverstatus", List.of("serverstatus", "servers"));
         DEFAULT_COMMANDS.put("maintenance", List.of("maintenance", "wartung"));
         DEFAULT_COMMANDS.put("motd", List.of("motd"));
         DEFAULT_COMMANDS.put("hub", List.of("hub", "lobby", "l"));
@@ -220,6 +222,11 @@ public final class BungeeSystem extends Plugin {
         load("maintenance", network::registerMaintenance);
         load("motd", network::registerMotd);
         load("hub", network::registerHub);
+        load("routing", () -> {
+            de.crafterteam.bungeesystem.network.ServerRouting routing = new de.crafterteam.bungeesystem.network.ServerRouting(this);
+            pm.registerListener(this, routing);
+            routing.start();
+        });
         load("servers", network::registerServers);
         load("broadcast", network::registerBroadcast);
         load("autobroadcast", network::startAutoBroadcast);
@@ -340,7 +347,7 @@ public final class BungeeSystem extends Plugin {
     public static final List<String> MODULES = List.of("punish", "report", "notify", "friends", "party", "clan", "onlinetime", "chat", "cmdblock",
             "teamchat", "adminchat", "teamonline", "jointo", "whereis", "staffstats", "warn", "exemption", "support", "bugreport", "tickets",
             "maintenance", "motd", "hub", "servers", "broadcast", "autobroadcast", "help", "links", "ping", "online", "whereami", "debug",
-            "poll", "joinme", "advert", "coins", "rankinfo", "discord", "teamspeak", "webpanel");
+            "poll", "joinme", "advert", "coins", "rankinfo", "discord", "teamspeak", "webpanel", "routing");
 
     private void load(String module, Runnable init) {
         if (!module(module)) return;

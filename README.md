@@ -48,6 +48,7 @@ Arbeitet mit derselben MySQL-Datenbank wie das [LobbySystem](https://github.com/
 - **Persönlicher Chat-Schalter** `/chat` (Permission `bungeesystem.chat.toggle`)
 - **@Erwähnungen** – der Name wird für den markierten Spieler hervorgehoben + Hinweis in der Actionbar
 - **Chat-Format** vollständig anpassbar (`{clan}{prefix}{name}{suffix} » {message}`), Prefix aus **LuckPerms** oder eigenen Gruppen
+- **Server-Routing** (`routing`): Beim Betreten immer in die leerste Lobby. Wird ein Server gestoppt, stürzt ab oder kickt einen Spieler → Lobby statt Verbindungsabbruch (Ausnahmen über `kick-ignore`). Ist der Server wieder da, kommt ein [Zurück]-Button (`/rejoin`) oder automatische Rückkehr (`auto-return`). Team & Discord werden bei Ausfall/Neustart informiert, `/serverstatus` zeigt alle Server. Spieler können im LobbySystem „Direkt auf WorldEvolution“ einschalten (offline → Lobby)
 - **Auto-Mod:** Verstöße (Filter, Spam, Wiederholung, Caps) geben Punkte – ab `automod.mute-at-points` im Zeitfenster automatischer Mute mit steigender Dauer (10m → 1h → 6h → 1d), Warnung kurz vorher, Team wird benachrichtigt. Bypass: `bungeesystem.automod.bypass`
 - **CMDBlock:** einzelne Befehle (`/pl`, `/ver`, `bukkit:…`) sperren, Bypass mit Permission
 

@@ -42,6 +42,7 @@ modules:
   maintenance: true
   motd: true
   hub: true
+  routing: true             # Lobby beim Betreten, Lobby statt Kick bei Server-Stopp, Auto-Join WorldEvolution
   servers: true
   broadcast: true
   autobroadcast: true
@@ -109,6 +110,8 @@ commands:
   support: [support]
   bugreport: [bugreport, bug]
   ticket: [ticket, tickets]
+  rejoin: [rejoin, zurück, zurueck]
+  serverstatus: [serverstatus, servers]
   maintenance: [maintenance, wartung]
   motd: [motd]
   # /l und /lobby: in einer Lobby wird man zum Spawn teleportiert (LobbySystem)
@@ -299,6 +302,23 @@ motd:
 
 hub:
   servers: ['Lobby*']       # Lobby mit den wenigsten Spielern wird gewählt
+
+# Server-Routing (Lobbys = hub.servers)
+routing:
+  always-lobby: true        # beim Betreten des Netzwerks immer in die leerste Lobby (nicht auf den letzten Server)
+  kick-fallback: true       # Server gestoppt/abgestürzt oder vom Spielserver gekickt → Lobby statt Verbindungsabbruch
+  kick-ignore: [gebannt, banned]   # Kick-Gründe mit diesen Wörtern trennen weiterhin die Verbindung
+  auto-return: false        # true = nach Neustart automatisch zurück, false = Hinweis mit [Zurück]-Button (/rejoin)
+  return-minutes: 10        # so lange wird der alte Server gemerkt
+  notify-team: true         # Team (bungeesystem.serverstatus) + Discord bei Ausfall/Neustart
+  check-seconds: 5
+  # Einstellung im LobbySystem (Einstellungen → "Direkt auf WorldEvolution"). Offline → Lobby.
+  auto-join:
+    enabled: true
+    groups:
+      worldevolution:
+        name: WorldEvolution
+        servers: ['WorldEvolution*']
 
 # Eigene Befehle, die auf einen Server schicken
 server-commands:
