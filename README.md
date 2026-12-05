@@ -72,6 +72,7 @@ Arbeitet mit derselben MySQL-Datenbank wie das [LobbySystem](https://github.com/
   Zutritt nur über die Whitelist (keine Permission – trag dich selbst ein!)
 - **MOTD** `/motd normal|wartung 1|2 <Text>` mit `[>]` » · `[o]` ● · `[*]` ✦ · `[|]` ┃ und Hex-Farben
 - **Hub** `/hub`, `/lobby`, `/l` – leerste Lobby; in einer Lobby teleportiert das LobbySystem zum Spawn
+- **WorldEvolution** `/skyblock` (`/sb`), `/citybuild` (`/cb`), `/worldevolution` (`/wev`) – verbindet auf den leersten `WorldEvolution*`-Server (`worldevolution.servers`) und schickt das Ziel an das [WorldEvolution-Plugin](https://github.com/conlog06/worldevolution): direkt auf die Insel bzw. aufs Grundstück, ohne Profil die Startwahl, gesperrte Welt → Freischalt-Menü. Auch auf dem WE-Server selbst nutzbar (kein Reconnect)
 - **Server-Befehle** (`/bauserver`, `/devserver` … frei in `server-commands`)
 - **Broadcast** `/bc` · **AutoBroadcast** (Liste, Intervall, zufällig) · **Help** `/help` (Seiten) · **Links** `/dc`, `/ts`, `/web`, `/forum`
 - **Ping** `/ping` · **Online** `/online` · **WhereAmI** `/whereami` · **DebugReset** `/debugreset` (Online-Status nach Absturz bereinigen)
