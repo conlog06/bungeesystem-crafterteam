@@ -271,6 +271,8 @@ public final class BungeeSystemAddon extends JavaPlugin implements Listener, Plu
 
     private void updateTab(Player p) {
         if (!tabEnabled) return;
+        // WorldEvolution setzt Rang-Badge + Clantag im Tab selbst (Netzwerk-Ränge) – nicht überschreiben
+        if (getServer().getPluginManager().getPlugin("WorldEvolution") != null) return;
         String tag = clanTags.get(p.getUniqueId());
         if (tag == null) {
             p.playerListName(null);
