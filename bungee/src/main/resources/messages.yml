@@ -23,6 +23,7 @@ prefix:
   maintenance: '&#f7971e&lWARTUNG &8» &7'
   motd: '&#3a7bd5&lMOTD &8» &7'
   hub: '&#00d2ff&lLOBBY &8» &7'
+  worldevolution: '&#56ab2f&lWORLD EVOLUTION &8» &7'
   servers: '&#00d2ff&lSERVER &8» &7'
   broadcast: '&#ff4b2b&lINFO &8» &7'
   autobroadcast: '&#00d2ff&lINFO &8» &7'
@@ -703,3 +704,9 @@ teamspeak:
   removed: '{prefix}&7Deine TeamSpeak-Verifizierung wurde entfernt.'
   removed-other: '{prefix}&7Verifizierung von &e{player} &7entfernt.'
   not-verified: '{prefix}&e{player} &7ist nicht verifiziert.'
+
+worldevolution:
+  connecting: '{prefix}&7Verbinde mit &a{world}&7…'
+  offline: '{prefix}&cWorldEvolution ist gerade offline.'
+  skyblock: '&bSkyblock'
+  citybuild: '&6Citybuild'

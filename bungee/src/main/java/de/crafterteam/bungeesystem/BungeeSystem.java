@@ -56,6 +56,9 @@ public final class BungeeSystem extends Plugin {
 
     static {
         DEFAULT_COMMANDS.put("ban", List.of("ban", "tempban", "tban"));
+        DEFAULT_COMMANDS.put("skyblock", List.of("skyblock", "sb"));
+        DEFAULT_COMMANDS.put("citybuild", List.of("citybuild", "cb"));
+        DEFAULT_COMMANDS.put("worldevolution", List.of("worldevolution", "wev"));
         DEFAULT_COMMANDS.put("mute", List.of("mute", "tempmute"));
         DEFAULT_COMMANDS.put("unban", List.of("unban", "pardon"));
         DEFAULT_COMMANDS.put("unmute", List.of("unmute"));
@@ -227,6 +230,7 @@ public final class BungeeSystem extends Plugin {
             pm.registerListener(this, routing);
             routing.start();
         });
+        load("worldevolution", () -> new de.crafterteam.bungeesystem.network.WorldEvolutionModule(this).register());
         load("servers", network::registerServers);
         load("broadcast", network::registerBroadcast);
         load("autobroadcast", network::startAutoBroadcast);
@@ -347,7 +351,7 @@ public final class BungeeSystem extends Plugin {
     public static final List<String> MODULES = List.of("punish", "report", "notify", "friends", "party", "clan", "onlinetime", "chat", "cmdblock",
             "teamchat", "adminchat", "teamonline", "jointo", "whereis", "staffstats", "warn", "exemption", "support", "bugreport", "tickets",
             "maintenance", "motd", "hub", "servers", "broadcast", "autobroadcast", "help", "links", "ping", "online", "whereami", "debug",
-            "poll", "joinme", "advert", "coins", "rankinfo", "discord", "teamspeak", "webpanel", "routing");
+            "poll", "joinme", "advert", "coins", "rankinfo", "discord", "teamspeak", "webpanel", "routing", "worldevolution");
 
     private void load(String module, Runnable init) {
         if (!module(module)) return;

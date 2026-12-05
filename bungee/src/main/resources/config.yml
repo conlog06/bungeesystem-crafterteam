@@ -43,6 +43,7 @@ modules:
   motd: true
   hub: true
   routing: true             # Lobby beim Betreten, Lobby statt Kick bei Server-Stopp, Auto-Join WorldEvolution
+  worldevolution: true      # /skyblock, /citybuild, /worldevolution → WorldEvolution-Server + direkt in die richtige Welt
   servers: true
   broadcast: true
   autobroadcast: true
@@ -81,6 +82,9 @@ commands:
   unban: [unban, pardon]
   unmute: [unmute]
   kick: [kick]
+  skyblock: [skyblock, sb]
+  citybuild: [citybuild, cb]
+  worldevolution: [worldevolution, wev]
   check: [check, baninfo]
   history: [history, strafen]
   punish: [punish, bansystem, bs]
@@ -319,6 +323,12 @@ routing:
       worldevolution:
         name: WorldEvolution
         servers: ['WorldEvolution*']
+
+# WorldEvolution: /skyblock (/sb), /citybuild (/cb), /worldevolution (/wev)
+# Verbindet auf den leersten passenden Server und schickt das Ziel ans WorldEvolution-Plugin
+# (ohne Profil: Startwahl Skyblock/Citybuild, gesperrte Welt: Freischalt-Menü). Befehlsnamen unter commands: änderbar.
+worldevolution:
+  servers: ['WorldEvolution*']
 
 # Eigene Befehle, die auf einen Server schicken
 server-commands:
