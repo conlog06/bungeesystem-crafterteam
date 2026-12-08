@@ -189,10 +189,12 @@ public final class Bridge implements Listener {
         });
     }
 
-    public void clanTag(UUID uuid, String tag) {
+    /** CLANTAG(uuid, tag, farbe) – die Farbe (MiniMessage, z. B. "yellow" / "#00c6ff") lesen ältere Server einfach nicht. */
+    public void clanTag(UUID uuid, String tag, String color) {
         broadcast("CLANTAG", out -> {
             out.writeUTF(uuid.toString());
             out.writeUTF(tag == null ? "" : tag);
+            out.writeUTF(color == null ? "" : color);
         });
     }
 

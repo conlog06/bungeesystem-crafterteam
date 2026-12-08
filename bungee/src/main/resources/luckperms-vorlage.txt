@@ -1,0 +1,191 @@
+# ════════════════════════════════════════════════════════════════════════
+#  LuckPerms-Vorlage fürs CrafterTeam-Netzwerk (BungeeSystem + LobbySystem + Spielmodi)
+#  Ausführen auf dem Proxy:  /bungeesystem lpsetup   (oder Zeile für Zeile mit "lpb " davor)
+#  Jede Zeile = ein LuckPerms-Befehl OHNE "lp"/"lpb". Zeilen mit # werden ignoriert.
+#  Läuft LuckPerms überall mit DERSELBEN MySQL-Datenbank, gelten Gruppen & Rechte auf allen Servern.
+#  Ränge/Prefixe passen zu den Badges im LobbySystem (lobbysystem.rank.*).
+# ════════════════════════════════════════════════════════════════════════
+
+# ─── Gruppen anlegen ────────────────────────────────────────────────────
+creategroup default
+creategroup vip
+creategroup premium
+creategroup premiumplus
+creategroup elite
+creategroup legende
+creategroup kek
+creategroup youtuber
+creategroup content
+creategroup builder
+creategroup supporter
+creategroup moderator
+creategroup srmoderator
+creategroup developer
+creategroup admin
+creategroup leitung
+creategroup mallaga
+creategroup owner
+
+# ─── Gewichtung (höher = wichtiger, bestimmt Prefix & Tab-Sortierung) ──
+group vip setweight 100
+group premium setweight 150
+group premiumplus setweight 200
+group elite setweight 220
+group legende setweight 240
+group kek setweight 245
+group youtuber setweight 250
+group content setweight 300
+group builder setweight 400
+group supporter setweight 500
+group moderator setweight 600
+group srmoderator setweight 650
+group developer setweight 700
+group admin setweight 800
+group leitung setweight 900
+group mallaga setweight 950
+group owner setweight 1000
+
+# ─── Vererbung ──────────────────────────────────────────────────────────
+group vip parent add default
+group premium parent add vip
+group premiumplus parent add premium
+group elite parent add premiumplus
+group legende parent add elite
+group kek parent add legende
+group youtuber parent add premium
+group content parent add premium
+group builder parent add premiumplus
+group supporter parent add premiumplus
+group moderator parent add supporter
+group srmoderator parent add moderator
+group developer parent add supporter
+group admin parent add srmoderator
+group leitung parent add admin
+group mallaga parent add leitung
+group owner parent add leitung
+
+# ─── Anzeigenamen & Prefixe (Chat auf dem Proxy, &-Farbcodes) ──────────
+group default meta setprefix 1 "&7"
+group vip meta setprefix 100 "&a&lVIP &8• &a"
+group premium meta setprefix 150 "&6&lPREMIUM &8• &6"
+group premiumplus meta setprefix 200 "&6&lPREMIUM+ &8• &6"
+group elite meta setprefix 220 "&d&lELITE &8• &d"
+group legende meta setprefix 240 "&#f9d423&lLEGENDE &8• &6"
+group kek meta setprefix 245 "&#c79081&lKEK &8• &6"
+group youtuber meta setprefix 250 "&c&lYOUTUBER &8• &c"
+group content meta setprefix 300 "&5&lCONTENT &8• &5"
+group builder meta setprefix 400 "&e&lBUILDER &8• &e"
+group supporter meta setprefix 500 "&a&lSUP &8• &a"
+group moderator meta setprefix 600 "&2&lMOD &8• &2"
+group srmoderator meta setprefix 650 "&2&lSR-MOD &8• &2"
+group developer meta setprefix 700 "&b&lDEV &8• &b"
+group admin meta setprefix 800 "&c&lADMIN &8• &c"
+group leitung meta setprefix 900 "&4&lLEITUNG &8• &4"
+group mallaga meta setprefix 950 "&#00c6ff&lMALLAGA &8• &b"
+group owner meta setprefix 1000 "&#ff416c&lOWNER &8• &4"
+group srmoderator setdisplayname Sr._Moderator
+group premiumplus setdisplayname Premium+
+
+# ─── LobbySystem: Rang-Badges ───────────────────────────────────────────
+group vip permission set lobbysystem.rank.vip true
+group premium permission set lobbysystem.rank.premium true
+group premiumplus permission set lobbysystem.rank.premiumplus true
+group elite permission set lobbysystem.rank.elite true
+group legende permission set lobbysystem.rank.legende true
+group kek permission set lobbysystem.rank.kek true
+group youtuber permission set lobbysystem.rank.youtuber true
+group content permission set lobbysystem.rank.content true
+group builder permission set lobbysystem.rank.builder true
+group supporter permission set lobbysystem.rank.sup true
+group moderator permission set lobbysystem.rank.mod true
+group srmoderator permission set lobbysystem.rank.srmod true
+group developer permission set lobbysystem.rank.dev true
+group admin permission set lobbysystem.rank.admin true
+group leitung permission set lobbysystem.rank.leitung true
+group mallaga permission set lobbysystem.rank.mallaga true
+group owner permission set lobbysystem.rank.owner true
+
+# ─── Spieler-Vorteile ───────────────────────────────────────────────────
+group default permission set bungeesystem.poll.vote true
+group default permission set bungeesystem.onlinetime true
+group vip permission set bungeesystem.friends.premium true
+group vip permission set bungeesystem.party.premium true
+group premium permission set bungeesystem.joinme true
+group premium permission set lobbysystem.fly true
+group premiumplus permission set bungeesystem.chat.color true
+group premiumplus permission set lobbysystem.clan.hexcolor true
+group premiumplus permission set lobbysystem.season.premium true
+group elite permission set bungeesystem.clan.free true
+group youtuber permission set bungeesystem.joinme.bypass true
+group youtuber permission set bungeesystem.report.protected true
+group content permission set bungeesystem.joinme.bypass true
+
+# ─── Team: Supporter ────────────────────────────────────────────────────
+group supporter permission set bungeesystem.team true
+group supporter permission set bungeesystem.teamchat true
+group supporter permission set bungeesystem.notify.* true
+group supporter permission set bungeesystem.support true
+group supporter permission set bungeesystem.kick true
+group supporter permission set bungeesystem.mute true
+group supporter permission set bungeesystem.unmute true
+group supporter permission set bungeesystem.warn true
+group supporter permission set bungeesystem.check true
+group supporter permission set bungeesystem.history true
+group supporter permission set bungeesystem.report.manage true
+group supporter permission set bungeesystem.report.bypass true
+group supporter permission set bungeesystem.ticket.manage true
+group supporter permission set bungeesystem.bugreport.manage true
+group supporter permission set bungeesystem.whereis true
+group supporter permission set bungeesystem.chat.bypass true
+group supporter permission set bungeesystem.automod.bypass true
+group supporter permission set bungeesystem.cmdblock.bypass true
+group supporter permission set bungeesystem.punish.protected true
+group supporter permission set bungeesystem.ping.others true
+group supporter permission set bungeesystem.onlinetime.others true
+group supporter permission set lobbysystem.chat.bypass true
+
+# ─── Team: Moderator ────────────────────────────────────────────────────
+group moderator permission set bungeesystem.ban true
+group moderator permission set bungeesystem.unban true
+group moderator permission set bungeesystem.punish.gui true
+group moderator permission set bungeesystem.chat.clear true
+group moderator permission set bungeesystem.chat.clear.bypass true
+group moderator permission set bungeesystem.chat.toggle true
+group moderator permission set bungeesystem.jointo true
+group moderator permission set bungeesystem.msg.bypass true
+group moderator permission set bungeesystem.online.servers true
+group moderator permission set bungeesystem.staffstats true
+group moderator permission set bungeesystem.friends.jump.bypass true
+group moderator permission set lobbysystem.build true
+
+# ─── Team: Sr. Moderator ────────────────────────────────────────────────
+group srmoderator permission set bungeesystem.ban.override true
+group srmoderator permission set bungeesystem.history.clear true
+group srmoderator permission set bungeesystem.chat.globalmute true
+group srmoderator permission set bungeesystem.chat.globalmute.bypass true
+group srmoderator permission set bungeesystem.chat.filter.bypass true
+group srmoderator permission set bungeesystem.check.ip true
+group srmoderator permission set bungeesystem.poll.create true
+group srmoderator permission set bungeesystem.poll.close true
+group srmoderator permission set bungeesystem.broadcast true
+group srmoderator permission set bungeesystem.msg.spy true
+group srmoderator permission set bungeesystem.exemption true
+
+# ─── Team: Builder & Developer ──────────────────────────────────────────
+group builder permission set lobbysystem.build true
+group builder permission set lobbysystem.tpcoord true
+group builder permission set bungeesystem.teamchat true
+group builder permission set bungeesystem.team true
+group developer permission set bungeesystem.debug true
+group developer permission set bungeesystem.serverstatus true
+group developer permission set lobbysystem.build true
+group developer permission set lobbysystem.reload true
+
+# ─── Admin, Leitung, Mallaga, Owner ─────────────────────────────────────
+group admin permission set bungeesystem.* true
+group admin permission set lobbysystem.* true
+group admin permission set bungeesystem.adminchat true
+group leitung permission set missilewars.admin true
+group leitung permission set crafterteam.admin.* true
+group owner permission set luckperms.* true
+group owner permission set bungeecord.command.* true

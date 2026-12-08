@@ -244,7 +244,9 @@ public final class ChatModule implements Listener {
         boolean global = "GLOBAL".equalsIgnoreCase(f.getString("scope", "SERVER"));
         String[] meta = prefixSuffix(sender);
         String clanTag = plugin.clans() == null ? null : plugin.clans().tag(sender.getUniqueId());
-        String clan = clanTag == null ? "" : Text.replace(f.getString("clan", "&8[&e{tag}&8] "), "tag", clanTag);
+        String clanColor = plugin.clans() == null ? null : plugin.clans().color(sender.getUniqueId());
+        String clan = clanTag == null ? "" : Text.replace(f.getString("clan", "&8[&e{tag}&8] "), "tag",
+                (clanColor == null ? "" : de.crafterteam.bungeesystem.social.ClanManager.legacy(clanColor)) + clanTag);
         String format = Text.replace(f.getString("format", "{clan}{prefix}{name}{suffix} &8» &7{message}"),
                 "prefix", meta[0], "suffix", meta[1], "name", sender.getName(), "server", serverName, "clan", clan,
                 "displayname", sender.getDisplayName());

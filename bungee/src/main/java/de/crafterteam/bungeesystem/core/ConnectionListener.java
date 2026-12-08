@@ -75,9 +75,11 @@ public final class ConnectionListener implements Listener {
             if (plugin.clans() != null) {
                 for (ProxiedPlayer other : server.getPlayers()) {
                     String tag = plugin.clans().tag(other.getUniqueId());
+                    String color = plugin.clans().color(other.getUniqueId());
                     if (tag != null) plugin.bridge().send(p, "CLANTAG", out -> {
                         out.writeUTF(other.getUniqueId().toString());
                         out.writeUTF(tag);
+                        out.writeUTF(color == null ? "" : color);
                     });
                 }
             }

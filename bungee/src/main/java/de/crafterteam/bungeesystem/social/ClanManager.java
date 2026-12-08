@@ -28,7 +28,12 @@ public final class ClanManager {
 
     public static final int MEMBER = 0, MODERATOR = 1, LEADER = 2;
 
-    public record Clan(String id, String name, String tag, UUID owner, long created, Map<UUID, Integer> roles, Map<UUID, String> names) {
+    public record Clan(String id, String name, String tag, UUID owner, long created, Map<UUID, Integer> roles, Map<UUID, String> names, String color) {
+        /** Tag in Clan-Farbe (&-Codes) */
+        public String coloredTag() {
+            return legacy(color) + tag;
+        }
+
         public int role(UUID u) {
             return roles.getOrDefault(u, -1);
         }
@@ -42,6 +47,58 @@ public final class ClanManager {
     private final BungeeSystem plugin;
     /** Clan-Tag der Online-Spieler (für Chat-Format & Tab). */
     private final Map<UUID, String> tags = new ConcurrentHashMap<>();
+    private final Map<UUID, String> colors = new ConcurrentHashMap<>();
+
+    /** Clan-Farben: Anzeigename → MiniMessage-Farbe (gleiche Liste wie LobbySystem/WorldEvolution) */
+    public static final Map<String, String> COLORS = new LinkedHashMap<>();
+    private static final Map<String, String> LEGACY = Map.ofEntries(Map.entry("yellow", "e"), Map.entry("gold", "6"),
+            Map.entry("red", "c"), Map.entry("dark_red", "4"), Map.entry("light_purple", "d"), Map.entry("dark_purple", "5"),
+            Map.entry("blue", "9"), Map.entry("dark_blue", "1"), Map.entry("aqua", "b"), Map.entry("dark_aqua", "3"),
+            Map.entry("green", "a"), Map.entry("dark_green", "2"), Map.entry("white", "f"), Map.entry("gray", "7"));
+
+    static {
+        COLORS.put("gelb", "yellow");
+        COLORS.put("gold", "gold");
+        COLORS.put("rot", "red");
+        COLORS.put("dunkelrot", "dark_red");
+        COLORS.put("pink", "light_purple");
+        COLORS.put("lila", "dark_purple");
+        COLORS.put("blau", "blue");
+        COLORS.put("dunkelblau", "dark_blue");
+        COLORS.put("türkis", "aqua");
+        COLORS.put("dunkeltürkis", "dark_aqua");
+        COLORS.put("grün", "green");
+        COLORS.put("dunkelgrün", "dark_green");
+        COLORS.put("weiß", "white");
+        COLORS.put("grau", "gray");
+    }
+
+    public static String safeColor(String c) {
+        if (c == null || c.isBlank()) return "yellow";
+        String s = c.trim().toLowerCase();
+        return LEGACY.containsKey(s) || s.matches("#[0-9a-f]{6}") ? s : "yellow";
+    }
+
+    /** MiniMessage-Farbe → &-Code (Hex als &#rrggbb) */
+    public static String legacy(String color) {
+        String c = safeColor(color);
+        return c.startsWith("#") ? "&" + c : "&" + LEGACY.get(c);
+    }
+
+    static String parseColor(String input, boolean hex) {
+        if (input == null) return null;
+        String s = input.trim().toLowerCase().replace("ue", "ü").replace("ss", "ß");
+        if (COLORS.containsKey(s)) return COLORS.get(s);
+        String raw = input.trim().toLowerCase();
+        if (LEGACY.containsKey(raw)) return raw;
+        if (hex && raw.matches("#?[0-9a-f]{6}")) return raw.startsWith("#") ? raw : "#" + raw;
+        return null;
+    }
+
+    /** Clan-Farbe eines Online-Spielers (MiniMessage) */
+    public String color(UUID uuid) {
+        return colors.get(uuid);
+    }
 
     public ClanManager(BungeeSystem plugin) {
         this.plugin = plugin;
@@ -79,11 +136,11 @@ public final class ClanManager {
     }
 
     static Clan load(Connection con, String column, String value) throws SQLException {
-        String id, name, tag;
+        String id, name, tag, color;
         UUID owner;
         long created;
         String where = column.equals("id") ? "id = ?" : "lower(" + column + ") = lower(?)";
-        try (PreparedStatement ps = con.prepareStatement("select id, name, tag, owner, created from ls_clans where " + where)) {
+        try (PreparedStatement ps = con.prepareStatement("select id, name, tag, owner, created, color from ls_clans where " + where)) {
             ps.setString(1, value);
             try (ResultSet rs = ps.executeQuery()) {
                 if (!rs.next()) return null;
@@ -92,6 +149,7 @@ public final class ClanManager {
                 tag = rs.getString(3);
                 owner = UUID.fromString(rs.getString(4));
                 created = rs.getLong(5);
+                color = safeColor(rs.getString(6));
             }
         }
         Map<UUID, Integer> roles = new LinkedHashMap<>();
@@ -101,7 +159,7 @@ public final class ClanManager {
                 while (rs.next()) roles.put(UUID.fromString(rs.getString(1)), rs.getInt(2));
             }
         }
-        return new Clan(id, name, tag, owner, created, roles, Social.names(con, roles.keySet()));
+        return new Clan(id, name, tag, owner, created, roles, Social.names(con, roles.keySet()), color);
     }
 
     public CompletableFuture<Clan> clanOf(UUID uuid) {
@@ -111,9 +169,14 @@ public final class ClanManager {
     /** Tag eines Spielers neu laden und an alle Server schicken (LobbySystem/Addon → Tab). */
     public void refresh(UUID uuid) {
         clanOf(uuid).thenAccept(clan -> {
-            if (clan == null) tags.remove(uuid);
-            else tags.put(uuid, clan.tag());
-            plugin.bridge().clanTag(uuid, clan == null ? "" : clan.tag());
+            if (clan == null) {
+                tags.remove(uuid);
+                colors.remove(uuid);
+            } else {
+                tags.put(uuid, clan.tag());
+                colors.put(uuid, clan.color());
+            }
+            plugin.bridge().clanTag(uuid, clan == null ? "" : clan.tag(), clan == null ? "" : clan.color());
         });
     }
 
@@ -124,6 +187,7 @@ public final class ClanManager {
 
     public void forget(UUID uuid) {
         tags.remove(uuid);
+        colors.remove(uuid);
     }
 
     private void broadcast(Clan clan, String key, String... ph) {
@@ -206,6 +270,10 @@ public final class ClanManager {
             }
             var t = opt.get();
             plugin.db().run(con -> {
+                if (!Social.setting(Social.settings(con, t.uuid()), "clan")) {
+                    m().send(p, "clan.invites-disabled", "player", t.name());
+                    return null;
+                }
                 if (clan.roles().size() >= max) {
                     m().send(p, "clan.full", "max", Integer.toString(max));
                     return null;
@@ -221,6 +289,33 @@ public final class ClanManager {
                 return null;
             });
         }));
+    }
+
+    /** /clan color <Farbe> – nur Leader, Hex mit lobbysystem.clan.hexcolor / bungeesystem.clan.hexcolor */
+    public void setColor(ProxiedPlayer p, String input) {
+        boolean hex = p.hasPermission("bungeesystem.clan.hexcolor") || p.hasPermission("lobbysystem.clan.hexcolor");
+        String color = parseColor(input, hex);
+        if (color == null) {
+            m().send(p, "clan.color-invalid", "colors", String.join(", ", COLORS.keySet()));
+            return;
+        }
+        withClan(p, LEADER, clan -> plugin.db().run(con -> {
+            Database.exec(con, "update ls_clans set color = ? where id = ?", color, clan.id());
+            m().send(p, "clan.color-set", "tag", legacy(color) + clan.tag());
+            for (UUID u : clan.roles().keySet()) if (ProxyServer.getInstance().getPlayer(u) != null) refresh(u);
+            return null;
+        }));
+    }
+
+    /** Clanbank/-tresor gibt es nur auf WorldEvolution → dort den Server-Befehl ausführen. */
+    public void worldEvolution(ProxiedPlayer p, String backendCommand) {
+        List<String> patterns = plugin.config().getStringList("worldevolution.servers");
+        if (patterns.isEmpty()) patterns = List.of("WorldEvolution*");
+        if (p.getServer() == null || !plugin.matches(p.getServer().getInfo().getName(), patterns)) {
+            m().send(p, "clan.only-worldevolution");
+            return;
+        }
+        p.chat("/" + backendCommand);
     }
 
     public void accept(ProxiedPlayer p, String tag) {
@@ -422,6 +517,12 @@ public final class ClanManager {
                 }
                 case "disband", "auflösen" -> c.disband(p);
                 case "info", "list" -> c.info(p, arg);
+                case "color", "farbe" -> {
+                    if (arg == null) m().send(p, "clan.color-invalid", "colors", String.join(", ", COLORS.keySet()));
+                    else c.setColor(p, arg);
+                }
+                case "bank" -> c.worldEvolution(p, "clanbank" + (args.length > 1 ? " " + join(args, 1) : ""));
+                case "tresor", "vault" -> c.worldEvolution(p, "clantresor");
                 case "chat" -> {
                     if (args.length < 2) m().send(p, "clan.help", "cmd", getName());
                     else c.chat(p, join(args, 1));
@@ -432,7 +533,8 @@ public final class ClanManager {
 
         @Override
         protected List<String> complete(CommandSender s, String[] args) {
-            if (args.length == 1) return filter(args[0], "create", "invite", "accept", "deny", "leave", "kick", "promote", "demote", "disband", "info", "chat", "help");
+            if (args.length == 1) return filter(args[0], "create", "invite", "accept", "deny", "leave", "kick", "promote", "demote", "disband", "info", "chat", "color", "bank", "tresor", "help");
+            if (args.length == 2 && args[0].equalsIgnoreCase("color")) return filter(args[1], new ArrayList<>(COLORS.keySet()));
             if (args.length == 2 && List.of("invite", "kick", "promote", "demote").contains(args[0].toLowerCase())) return players(args[1]);
             return List.of();
         }

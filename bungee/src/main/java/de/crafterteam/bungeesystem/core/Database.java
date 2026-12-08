@@ -198,6 +198,7 @@ public final class Database {
             addColumn(con, "bs_mutes", "unmuted_by", "varchar(64) default null");
             addColumn(con, "bs_kicks", "server", "varchar(64) not null default ''");
             addColumn(con, "ls_players", "online_server", "varchar(64) not null default ''");
+            addColumn(con, "ls_clans", "color", "varchar(16) not null default 'yellow'");
             addColumn(con, "ls_players", "last_seen", "bigint not null default 0");
             addColumn(con, "ls_players", "streak", "int not null default 0");
             addColumn(con, "ls_players", "friend_settings", "varchar(64) not null default ''");

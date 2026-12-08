@@ -181,8 +181,45 @@ public final class FriendManager {
         }));
     }
 
+    /** Einstellungen mehrerer Spieler mit einer Abfrage */
+    static java.util.Map<UUID, String> settingsOf(java.sql.Connection con, java.util.Collection<UUID> ids) throws java.sql.SQLException {
+        java.util.Map<UUID, String> settings = new java.util.HashMap<>();
+        if (ids.isEmpty()) return settings;
+        List<UUID> list = new ArrayList<>(ids);
+        String in = String.join(",", java.util.Collections.nCopies(list.size(), "?"));
+        try (java.sql.PreparedStatement ps = con.prepareStatement("select uuid, friend_settings from ls_players where uuid in (" + in + ")")) {
+            for (int i = 0; i < list.size(); i++) ps.setString(i + 1, list.get(i).toString());
+            try (java.sql.ResultSet rs = ps.executeQuery()) {
+                while (rs.next()) settings.put(UUID.fromString(rs.getString(1)), rs.getString(2));
+            }
+        }
+        return settings;
+    }
+
+    /** /friend settings – alle Einstellungen mit Klick zum Umschalten */
+    public void settings(ProxiedPlayer p) {
+        plugin.db().submit(con -> Social.settings(con, p.getUniqueId())).thenAccept(s -> {
+            m().send(p, "friend.settings-header");
+            String[][] keys = {{"req", "Freundschaftsanfragen"}, {"party", "Party-Einladungen von allen"}, {"notify", "Online-Benachrichtigungen"},
+                    {"msg", "Nachrichten von allen"}, {"jump", "Freunde dürfen nachspringen"}, {"server", "Server für Freunde sichtbar"},
+                    {"clan", "Clan-Einladungen"}};
+            for (String[] k : keys) {
+                boolean on = Social.setting(s, k[0]);
+                m().send(p, "friend.settings-entry", "setting", k[1], "key", k[0], "cmd", cmd(),
+                        "state", m().raw(on ? "general.on" : "general.off"));
+            }
+        });
+    }
+
     public void list(ProxiedPlayer p, int page) {
-        friends(p.getUniqueId()).thenAccept(list -> {
+        friends(p.getUniqueId()).thenCompose(list -> plugin.db().submit(con -> {
+            List<UUID> on = new ArrayList<>();
+            for (Friend f : list) if (f.online() != null) on.add(f.uuid());
+            java.util.Map<UUID, String> st = settingsOf(con, on);
+            return java.util.Map.entry(list, st);
+        })).thenAccept(pair -> {
+            List<Friend> list = pair.getKey();
+            java.util.Map<UUID, String> st = pair.getValue();
             int per = 10, pages = Math.max(1, (list.size() + per - 1) / per);
             int pg = Math.max(1, Math.min(page, pages));
             long online = list.stream().filter(f -> f.online() != null).count();
@@ -191,7 +228,8 @@ public final class FriendManager {
             if (list.isEmpty()) m().send(p, "friend.list-empty", "cmd", cmd());
             for (Friend f : list.subList((pg - 1) * per, Math.min(list.size(), pg * per))) {
                 if (f.online() != null) {
-                    String server = f.online().getServer() == null ? "?" : f.online().getServer().getInfo().getName();
+                    String server = !Social.setting(st.get(f.uuid()), "server") && !p.hasPermission("bungeesystem.friends.jump.bypass") ? "online"
+                            : f.online().getServer() == null ? "?" : f.online().getServer().getInfo().getName();
                     m().send(p, "friend.list-online", "player", f.name(), "server", server, "cmd", cmd(), "party", plugin.commandName("party"));
                 } else {
                     m().send(p, "friend.list-offline", "player", f.name(), "date", f.lastSeen() > 0 ? Time.date(f.lastSeen()) : "-", "cmd", cmd());
@@ -224,12 +262,20 @@ public final class FriendManager {
             m().send(p, "general.player-offline", "player", name);
             return;
         }
-        areFriends(p.getUniqueId(), t.getUniqueId()).thenAccept(ok -> {
-            if (!ok) {
+        plugin.db().submit(con -> {
+            boolean friends = Database.longValue(con, "select count(*) from ls_friends where uuid = ? and friend = ?", 0,
+                    p.getUniqueId().toString(), t.getUniqueId().toString()) > 0;
+            return friends ? Social.settings(con, t.getUniqueId()) : null;
+        }).thenAccept(targetSettings -> {
+            if (targetSettings == null) {
                 m().send(p, "friend.not-friends", "player", t.getName());
                 return;
             }
             if (t.getServer() == null) return;
+            if (!Social.setting(targetSettings, "jump") && !p.hasPermission("bungeesystem.friends.jump.bypass")) {
+                m().send(p, "friend.jump-disabled", "player", t.getName());
+                return;
+            }
             if (p.getServer() != null && p.getServer().getInfo().equals(t.getServer().getInfo())) {
                 m().send(p, "friend.same-server", "player", t.getName());
                 return;
@@ -271,9 +317,18 @@ public final class FriendManager {
             return;
         }
         boolean bypass = from.hasPermission("bungeesystem.msg.bypass");
-        areFriends(from.getUniqueId(), to.getUniqueId()).thenAccept(friends -> {
+        plugin.db().submit(con -> {
+            boolean f = Database.longValue(con, "select count(*) from ls_friends where uuid = ? and friend = ?", 0,
+                    from.getUniqueId().toString(), to.getUniqueId().toString()) > 0;
+            return new Object[]{f, Social.settings(con, to.getUniqueId())};
+        }).thenAccept(res -> {
+            boolean friends = (Boolean) res[0];
             if (friendsOnly && !friends && !bypass) {
                 m().send(from, "friend.not-friends", "player", to.getName());
+                return;
+            }
+            if (!friends && !bypass && !Social.setting((String) res[1], "msg")) {
+                m().send(from, "msg.friends-only", "player", to.getName());
                 return;
             }
             String clean = plugin.chat() != null ? plugin.chat().filterPrivate(from, text) : text;
@@ -385,6 +440,12 @@ public final class FriendManager {
                 }
                 case "toggle", "requests-toggle" -> f.toggle(p, "req", "friend.toggle-requests");
                 case "notify", "benachrichtigung" -> f.toggle(p, "notify", "friend.toggle-notify");
+                case "settings", "einstellungen" -> {
+                    if (args.length >= 2 && List.of("req", "party", "notify", "msg", "jump", "server", "clan").contains(args[1].toLowerCase())) {
+                        f.toggle(p, args[1].toLowerCase(), "friend.toggle-setting");
+                        f.settings(p);
+                    } else f.settings(p);
+                }
                 case "help", "hilfe" -> m().send(p, "friend.help", "cmd", getName());
                 default -> {
                     // "/friend Name" = Anfrage senden
@@ -404,7 +465,7 @@ public final class FriendManager {
 
         @Override
         protected List<String> complete(CommandSender s, String[] args) {
-            if (args.length == 1) return filter(args[0], "add", "remove", "accept", "deny", "list", "requests", "jump", "msg", "toggle", "notify", "help");
+            if (args.length == 1) return filter(args[0], "add", "remove", "accept", "deny", "list", "requests", "jump", "msg", "toggle", "notify", "settings", "help");
             if (args.length == 2) return players(args[1]);
             return List.of();
         }

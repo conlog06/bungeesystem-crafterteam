@@ -11,6 +11,13 @@ Arbeitet mit derselben MySQL-Datenbank wie das [LobbySystem](https://github.com/
 | `BungeeSystem-x.jar` | `plugins/` des **BungeeCord-Proxys** |
 | `BungeeSystemAddon-x.jar` | `plugins/` jedes **Paper-Servers**, auf dem die GUIs (Reports, Strafen) gehen sollen |
 
+## Neu in 1.6.0
+
+- **Clan-Farbe** `/clan color <Farbe|#hex>` (Leader): gelb, gold, rot, dunkelrot, pink, lila, blau, dunkelblau, türkis, dunkeltürkis, grün, dunkelgrün, weiß, grau – Hex mit `bungeesystem.clan.hexcolor` bzw. `lobbysystem.clan.hexcolor`. Farbe gilt im Chat, im Tab (Addon/LobbySystem/WorldEvolution) und im Lobby-Scoreboard.
+- **Clanbank & Clantresor** `/clan bank` · `/clan tresor` – nur auf WorldEvolution-Servern (dort `/clanbank`, `/clantresor`).
+- **Mehr Freund-Einstellungen** `/friend settings`: Anfragen, Party-Einladungen, Online-Meldungen, **Nachrichten von allen**, **Nachspringen erlauben**, **Server sichtbar**, **Clan-Einladungen** (auch im Lobby-Menü).
+- **LuckPerms-Vorlage** `plugins/BungeeSystem/luckperms-vorlage.txt` mit allen Gruppen (VIP … Owner, Mallaga, Kek), Gewichtung, Vererbung, Prefixen und allen BungeeSystem-/LobbySystem-Rechten. Ausführen mit `/bungeesystem lpsetup` (LuckPerms-Bungee nötig).
+
 ## Funktionen
 
 ### Ban / Mute / Report

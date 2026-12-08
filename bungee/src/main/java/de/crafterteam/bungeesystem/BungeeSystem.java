@@ -145,6 +145,17 @@ public final class BungeeSystem extends Plugin {
     public void onEnable() {
         configFile = new YamlFile(this, "config.yml");
         messagesFile = new YamlFile(this, "messages.yml");
+        // LuckPerms-Vorlage für /bungeesystem lpsetup bereitlegen
+        try {
+            java.io.File lp = new java.io.File(getDataFolder(), "luckperms-vorlage.txt");
+            if (!lp.exists()) {
+                getDataFolder().mkdirs();
+                try (java.io.InputStream in = getResourceAsStream("luckperms-vorlage.txt")) {
+                    if (in != null) java.nio.file.Files.copy(in, lp.toPath());
+                }
+            }
+        } catch (Exception ignored) {
+        }
         configFile.load();
         messagesFile.load();
         messages = new Messages(messagesFile);
@@ -585,6 +596,10 @@ public final class BungeeSystem extends Plugin {
                 m().send(s, "general.reloaded");
                 return;
             }
+            if (args.length > 0 && args[0].equalsIgnoreCase("lpsetup")) {
+                lpSetup(s);
+                return;
+            }
             if (args.length > 0 && args[0].equalsIgnoreCase("web")) {
                 if (plugin.webPanel == null) m().send(s, "general.web-off");
                 else m().send(s, "general.web-link", "url", plugin.webPanel.url());
@@ -647,9 +662,46 @@ public final class BungeeSystem extends Plugin {
                     "players", Integer.toString(ProxyServer.getInstance().getOnlineCount()));
         }
 
+        /**
+         * LuckPerms-Vorlage (plugins/BungeeSystem/luckperms-vorlage.txt) auf dem Proxy ausführen.
+         * Nur Konsole oder Spieler mit luckperms.* – die Befehle laufen als Konsole.
+         */
+        private void lpSetup(CommandSender s) {
+            if (s instanceof ProxiedPlayer p && !p.hasPermission("luckperms.*")) {
+                m().send(s, "general.no-permission");
+                return;
+            }
+            if (ProxyServer.getInstance().getPluginManager().getPlugin("LuckPerms") == null) {
+                Messages.sendRaw(s, "&cLuckPerms ist auf dem Proxy nicht installiert (LuckPerms-Bungee).");
+                return;
+            }
+            java.io.File file = new java.io.File(plugin.getDataFolder(), "luckperms-vorlage.txt");
+            try {
+                if (!file.exists()) {
+                    plugin.getDataFolder().mkdirs();
+                    try (java.io.InputStream in = plugin.getResourceAsStream("luckperms-vorlage.txt")) {
+                        java.nio.file.Files.copy(in, file.toPath());
+                    }
+                }
+                List<String> lines = java.nio.file.Files.readAllLines(file.toPath(), java.nio.charset.StandardCharsets.UTF_8);
+                int n = 0;
+                for (String line : lines) {
+                    String l = line.trim();
+                    if (l.isEmpty() || l.startsWith("#")) continue;
+                    if (l.startsWith("lpb ")) l = l.substring(4);
+                    else if (l.startsWith("lp ")) l = l.substring(3);
+                    ProxyServer.getInstance().getPluginManager().dispatchCommand(ProxyServer.getInstance().getConsole(), "lpb " + l);
+                    n++;
+                }
+                Messages.sendRaw(s, "&aLuckPerms-Vorlage ausgeführt: &f" + n + " &aBefehle. &7Datei: plugins/BungeeSystem/luckperms-vorlage.txt");
+            } catch (Exception e) {
+                Messages.sendRaw(s, "&cVorlage konnte nicht ausgeführt werden: " + e.getMessage());
+            }
+        }
+
         @Override
         protected List<String> complete(CommandSender s, String[] args) {
-            if (args.length == 1) return filter(args[0], "reload", "info", "modules", "debug", "web");
+            if (args.length == 1) return filter(args[0], "reload", "info", "modules", "debug", "web", "lpsetup");
             if (args.length == 2 && args[0].equalsIgnoreCase("modules")) return filter(args[1], "list", "enable", "disable", "reload");
             if (args.length == 3 && args[0].equalsIgnoreCase("modules")) return filter(args[2], MODULES);
             return List.of();

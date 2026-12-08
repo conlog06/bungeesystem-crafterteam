@@ -46,6 +46,20 @@ public final class BungeeSystemAddon extends JavaPlugin implements Listener, Plu
     private static final LegacyComponentSerializer AMP = LegacyComponentSerializer.builder().character('&').hexColors().build();
 
     private final Map<UUID, String> clanTags = new ConcurrentHashMap<>();
+    /** Clan-Farbe als &-Code (vom Proxy, MiniMessage-Name oder #hex) */
+    private final Map<UUID, String> clanColors = new ConcurrentHashMap<>();
+    private static final Map<String, String> LEGACY = Map.ofEntries(Map.entry("yellow", "e"), Map.entry("gold", "6"),
+            Map.entry("red", "c"), Map.entry("dark_red", "4"), Map.entry("light_purple", "d"), Map.entry("dark_purple", "5"),
+            Map.entry("blue", "9"), Map.entry("dark_blue", "1"), Map.entry("aqua", "b"), Map.entry("dark_aqua", "3"),
+            Map.entry("green", "a"), Map.entry("dark_green", "2"), Map.entry("white", "f"), Map.entry("gray", "7"));
+
+    private static String legacy(String color) {
+        if (color == null || color.isBlank()) return "";
+        String c = color.toLowerCase();
+        if (c.matches("#[0-9a-f]{6}")) return "&" + c;
+        String code = LEGACY.get(c);
+        return code == null ? "" : "&" + code;
+    }
     private final Map<UUID, Long> onlineTime = new ConcurrentHashMap<>();
     private boolean tabEnabled;
 
@@ -131,8 +145,14 @@ public final class BungeeSystemAddon extends JavaPlugin implements Listener, Plu
                 case "CLANTAG" -> {
                     UUID uuid = UUID.fromString(in.readUTF());
                     String tag = in.readUTF();
-                    if (tag.isEmpty()) clanTags.remove(uuid);
-                    else clanTags.put(uuid, tag);
+                    String color = in.available() > 0 ? in.readUTF() : "";
+                    if (tag.isEmpty()) {
+                        clanTags.remove(uuid);
+                        clanColors.remove(uuid);
+                    } else {
+                        clanTags.put(uuid, tag);
+                        clanColors.put(uuid, legacy(color));
+                    }
                     Player p = Bukkit.getPlayer(uuid);
                     if (p != null) updateTab(p);
                 }
@@ -279,7 +299,7 @@ public final class BungeeSystemAddon extends JavaPlugin implements Listener, Plu
             return;
         }
         String format = getConfig().getString("clantag-in-tab.format", "&f{name} &8[&e{tag}&8]");
-        p.playerListName(AMP.deserialize(format.replace("{name}", p.getName()).replace("{tag}", tag)));
+        p.playerListName(AMP.deserialize(format.replace("{name}", p.getName()).replace("{tag}", clanColors.getOrDefault(p.getUniqueId(), "") + tag)));
     }
 
     @EventHandler
@@ -296,6 +316,7 @@ public final class BungeeSystemAddon extends JavaPlugin implements Listener, Plu
     @EventHandler
     public void onQuit(PlayerQuitEvent e) {
         clanTags.remove(e.getPlayer().getUniqueId());
+        clanColors.remove(e.getPlayer().getUniqueId());
         packRequired.remove(e.getPlayer().getUniqueId());
         onlineTime.remove(e.getPlayer().getUniqueId());
     }
