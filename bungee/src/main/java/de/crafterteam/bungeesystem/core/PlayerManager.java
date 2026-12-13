@@ -134,7 +134,12 @@ public final class PlayerManager {
         if (s != null) flush(s);
         long now = System.currentTimeMillis();
         String id = p.getUniqueId().toString();
-        plugin.db().run(con -> Database.exec(con, "update ls_players set online_server = '', last_seen = ? where uuid = ?", now, id));
+        plugin.db().run(con -> {
+            // Schneller Reconnect: Die alte Verbindung meldet sich erst ab, wenn die neue schon online ist → nicht offline setzen
+            ProxiedPlayer now2 = net.md_5.bungee.api.ProxyServer.getInstance().getPlayer(p.getUniqueId());
+            if (now2 != null && now2 != p) return 0;
+            return Database.exec(con, "update ls_players set online_server = '', last_seen = ? where uuid = ?", now, id);
+        });
     }
 
     /** Onlinezeit seit der letzten Speicherung schreiben. */
