@@ -301,7 +301,11 @@ public final class BungeeSystem extends Plugin {
         if (module("onlinetime")) s.schedule(this, () -> OnlineTimeCommands.push(this), 60, 60, TimeUnit.SECONDS);
         if (parties != null) s.schedule(this, parties::cleanup, 2, 5, TimeUnit.MINUTES);
         if (config().getBoolean("sync-server-status", true)) s.schedule(this, this::syncServers, 5, 10, TimeUnit.SECONDS);
+        updater = new de.crafterteam.bungeesystem.core.AutoUpdater(this);
+        updater.start();
     }
+
+    private de.crafterteam.bungeesystem.core.AutoUpdater updater;
 
     /** Spielerzahlen aller Server mit Spielern in ls_servers – so sehen Freunde in der Lobby jeden Server als online. */
     private void syncServers() {
@@ -348,6 +352,7 @@ public final class BungeeSystem extends Plugin {
             players.flushAll();
         }
         if (db != null) db.shutdown();
+        if (updater != null) updater.apply();
     }
 
     public void reload() {

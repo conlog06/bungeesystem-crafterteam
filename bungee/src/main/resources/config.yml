@@ -442,3 +442,9 @@ teamspeak:
     closed: 'Support geschlossen.'
     no-rights: 'Dazu hast du keine Rechte.'
     error: 'Das hat nicht geklappt.'
+
+# Automatische Updates von GitHub: neue Version wird geladen und beim nächsten Proxy-Neustart installiert
+auto-update:
+  enabled: true
+  check-minutes: 30
+  github-token: ""
