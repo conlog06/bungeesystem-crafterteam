@@ -37,6 +37,7 @@ public final class AutoUpdater {
 
     public void start() {
         if (!plugin.config().getBoolean("auto-update.enabled", true)) return;
+        renameJar();
         long minutes = Math.max(10, plugin.config().getInt("auto-update.check-minutes", 30));
         plugin.getProxy().getScheduler().schedule(plugin, this::check, 1, minutes, TimeUnit.MINUTES);
     }
@@ -44,9 +45,28 @@ public final class AutoUpdater {
     private File jar() {
         try {
             File f = new File(plugin.getClass().getProtectionDomain().getCodeSource().getLocation().toURI());
-            return f.isFile() ? f : null;
+            if (!f.isFile()) {
+                // schon beim Start umbenannt
+                File renamed = new File(f.getParentFile(), "BungeeSystem-" + plugin.getDescription().getVersion() + ".jar");
+                return renamed.isFile() ? renamed : null;
+            }
+            return f;
         } catch (Exception e) {
             return null;
+        }
+    }
+
+    /** JAR nach der laufenden Version benennen (BungeeSystem-1.7.0.jar). */
+    private void renameJar() {
+        File jar = jar();
+        if (jar == null || !jar.getName().startsWith("BungeeSystem-")) return;
+        String want = "BungeeSystem-" + plugin.getDescription().getVersion() + ".jar";
+        Path dest = jar.toPath().resolveSibling(want);
+        if (jar.getName().equals(want) || Files.exists(dest)) return;
+        try {
+            Files.move(jar.toPath(), dest);
+            plugin.getLogger().info("Umbenannt: " + jar.getName() + " → " + want);
+        } catch (IOException ignored) {
         }
     }
 
@@ -71,7 +91,7 @@ public final class AutoUpdater {
                 }
             }
             if (bestVer == null || compare(bestVer, current) <= 0 || bestVer.equals(pending)) return;
-            Path target = jar.toPath().resolveSibling(jar.getName() + ".update");
+            Path target = jar.toPath().resolveSibling("BungeeSystem.update");
             Path tmp = jar.toPath().resolveSibling(jar.getName() + ".part");
             HttpResponse<Path> dl = http.send(HttpRequest.newBuilder(URI.create(bestUrl)).timeout(Duration.ofMinutes(3))
                     .header("User-Agent", "BungeeSystem-Updater").build(), HttpResponse.BodyHandlers.ofFile(tmp));
@@ -94,9 +114,23 @@ public final class AutoUpdater {
     public void apply() {
         File jar = jar();
         if (jar == null) return;
-        Path upd = jar.toPath().resolveSibling(jar.getName() + ".update");
+        Path upd = jar.toPath().resolveSibling("BungeeSystem.update");
         if (!Files.isRegularFile(upd)) return;
         try {
+            if (pending != null) {
+                // gleich unter dem neuen Versionsnamen ablegen, alte JAR löschen
+                Path dest = jar.toPath().resolveSibling("BungeeSystem-" + pending + ".jar");
+                if (!dest.equals(jar.toPath()) && !Files.exists(dest)) {
+                    Files.move(upd, dest);
+                    try {
+                        Files.delete(jar.toPath());
+                    } catch (IOException e) {
+                        Files.move(dest, jar.toPath(), StandardCopyOption.REPLACE_EXISTING);   // sonst doppelt geladen
+                    }
+                    plugin.getLogger().info("Update installiert (" + dest.getFileName() + ") – aktiv nach dem Neustart.");
+                    return;
+                }
+            }
             Files.move(upd, jar.toPath(), StandardCopyOption.REPLACE_EXISTING);
             plugin.getLogger().info("Update installiert – aktiv nach dem Neustart.");
         } catch (IOException e) {
