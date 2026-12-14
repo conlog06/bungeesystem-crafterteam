@@ -96,6 +96,29 @@ public final class BungeeSystemAddon extends JavaPlugin implements Listener, Plu
             }
         }
         for (Player p : Bukkit.getOnlinePlayers()) announce(p);
+        // Server-Werte fürs Web-Dashboard (TPS, MSPT, RAM) – alle 10 s über einen beliebigen Spieler
+        Bukkit.getScheduler().runTaskTimer(this, () -> {
+            Player via = Bukkit.getOnlinePlayers().stream().findFirst().orElse(null);
+            if (via == null) return;
+            Runtime rt = Runtime.getRuntime();
+            double tps = Math.min(20.0, Bukkit.getServer().getTPS()[0]);
+            double mspt = Bukkit.getServer().getAverageTickTime();
+            long used = (rt.totalMemory() - rt.freeMemory()) / 1048576L, max = rt.maxMemory() / 1048576L;
+            int chunks = 0, entities = 0;
+            for (var w : Bukkit.getWorlds()) {
+                chunks += w.getLoadedChunks().length;
+                entities += w.getEntityCount();
+            }
+            int c = chunks, en = entities;
+            send(via, "STATS", out -> {
+                out.writeDouble(tps);
+                out.writeDouble(mspt);
+                out.writeLong(used);
+                out.writeLong(max);
+                out.writeInt(c);
+                out.writeInt(en);
+            });
+        }, 100L, 200L);
     }
 
     public String clanTag(UUID uuid) {

@@ -48,6 +48,20 @@
   #login button { width: 100%; padding: 11px; border: 0; border-radius: 10px; font-weight: 700; cursor: pointer;
                   background: linear-gradient(90deg, var(--acc), var(--acc2)); color: #021018; }
   .err { color: var(--bad); font-size: 12px; min-height: 16px; }
+  .btn { border: 1px solid var(--line); background: #0d121c; color: var(--text); border-radius: 8px; padding: 3px 9px; font: inherit; font-size: 12px; cursor: pointer; margin-right: 4px; }
+  .btn:hover { border-color: var(--acc); }
+  .btn.red { color: var(--bad); } .btn.green { color: var(--ok); } .btn.acc { background: linear-gradient(90deg, var(--acc), var(--acc2)); color: #021018; border: 0; font-weight: 700; }
+  .me { color: var(--mut); font-size: 12px; margin-left: 14px; }
+  .stat { color: var(--mut); font-size: 11px; grid-column: 1 / -1; margin: -4px 0 6px; }
+  #modal { position: fixed; inset: 0; background: rgba(5,8,14,.75); display: none; place-items: center; z-index: 6; }
+  #modal .box { background: var(--panel); border: 1px solid var(--line); border-radius: 16px; padding: 22px; width: min(440px, 92vw); }
+  #modal h3 { margin: 0 0 12px; }
+  #modal label { display: block; color: var(--mut); font-size: 12px; margin: 10px 0 4px; }
+  #modal input, #modal select, #modal textarea { width: 100%; padding: 9px 10px; border-radius: 10px; border: 1px solid var(--line); background: #0d121c; color: var(--text); font: inherit; }
+  #modal .row { display: flex; gap: 8px; justify-content: flex-end; margin-top: 16px; }
+  #toast { position: fixed; right: 18px; bottom: 18px; max-width: 420px; background: var(--panel); border: 1px solid var(--line); border-left: 4px solid var(--ok);
+           border-radius: 12px; padding: 12px 14px; display: none; z-index: 7; white-space: pre-line; font-size: 13px; }
+  #toast.bad { border-left-color: var(--bad); }
 </style>
 </head>
 <body>
@@ -60,10 +74,13 @@
 </form></div>
 
 <header>
-  <div class="logo">CRAFTERTEAM</div><div class="sub">Netzwerk-Dashboard</div>
+  <div class="logo">CRAFTERTEAM</div><div class="sub">Netzwerk-Dashboard</div><span class="me" id="me"></span>
+  <button class="btn acc" style="margin-left:14px" data-act="open-punish" data-player="">Spieler bestrafen</button>
   <div class="live"><span class="dot" id="dot"></span><span id="upd">verbinde …</span></div>
 </header>
 
+<div id="modal"><div class="box" id="mbox"></div></div>
+<div id="toast"></div>
 <main>
   <div class="card kpi"><div class="v" id="k-online">–</div><div class="l">Online</div></div>
   <div class="card kpi"><div class="v" id="k-players">–</div><div class="l">Spieler gesamt</div></div>
@@ -119,12 +136,69 @@ function chart(points) {
   [t0, (t0 + t1) / 2, t1].forEach((t, i) => g.fillText(new Date(t).toLocaleTimeString("de-DE", {hour:"2-digit", minute:"2-digit"}), i === 2 ? w - 44 : i ? x(t) - 16 : 30, h - 6));
 }
 
+let D = null;
+function toast(text, ok) {
+  const t = $("toast"); t.textContent = text; t.className = ok ? "" : "bad"; t.style.display = "block";
+  clearTimeout(t._h); t._h = setTimeout(() => t.style.display = "none", 6000);
+}
+async function act(params) {
+  try {
+    const r = await fetch("/api/action", {method: "POST", headers: {"X-Token": token, "Content-Type": "application/x-www-form-urlencoded"},
+      body: new URLSearchParams(params).toString()});
+    const d = await r.json();
+    toast((d.output || []).join("\n") || (d.ok ? "Erledigt" : "Fehler"), d.ok);
+    load(false);
+  } catch (e) { toast("Keine Verbindung", false); }
+}
+function modal(html) { $("mbox").innerHTML = html; $("modal").style.display = "grid"; }
+function closeModal() { $("modal").style.display = "none"; }
+function punishDialog(player, type) {
+  type = type || "BAN";
+  const reasons = (D && D.reasons || []).filter(r => r.type === type);
+  modal(`<h3>${type === "BAN" ? "Bannen" : type === "MUTE" ? "Muten" : "Kicken"}</h3>
+    <label>Spieler</label><input id="m-player" value="${esc(player)}" placeholder="Name">
+    <label>Art</label><select id="m-type">${["BAN", "MUTE", "KICK", "WARN"].map(t => `<option ${t === type ? "selected" : ""}>${t}</option>`).join("")}</select>
+    <div id="m-reasonbox">${reasons.length ? `<label>Vorlage</label><select id="m-reason"><option value="">– eigener Grund –</option>${reasons.map(r =>
+      `<option value="${esc(r.id)}">#${esc(r.id)} ${esc(r.name)} (${esc(r.duration)})</option>`).join("")}</select>` : ""}</div>
+    <label>Dauer (z. B. 7d, 12h, perm) – nur ohne Vorlage</label><input id="m-dur" placeholder="7d">
+    <label>Grund</label><input id="m-text" placeholder="Grund">
+    <div class="row"><button class="btn" data-act="close">Abbrechen</button><button class="btn acc" data-act="do-punish">Ausführen</button></div>`);
+  $("m-type").onchange = () => punishDialog($("m-player").value, $("m-type").value);
+}
+document.addEventListener("click", e => {
+  const b = e.target.closest("[data-act]"); if (!b) { if (e.target.id === "modal") closeModal(); return; }
+  const a = b.dataset.act, p = b.dataset.player || "", id = b.dataset.id || "";
+  if (a === "close") closeModal();
+  else if (a === "open-punish") punishDialog(p, b.dataset.type);
+  else if (a === "do-punish") {
+    const player = $("m-player").value.trim(), type = $("m-type").value, reason = $("m-reason") ? $("m-reason").value : "",
+      dur = $("m-dur").value.trim(), text = $("m-text").value.trim();
+    if (!player) return toast("Spielername fehlt", false);
+    let args;
+    if (type === "KICK" || type === "WARN") args = text;
+    else args = reason ? reason : (dur ? dur + " " : "") + text;
+    if ((type === "BAN" || type === "MUTE") && !args) return toast("Vorlage oder Dauer + Grund angeben", false);
+    closeModal();
+    act({action: type.toLowerCase(), player, args});
+  }
+  else if (a === "unban" || a === "unmute") { if (confirm(`${p} ${a === "unban" ? "entbannen" : "entmuten"}?`)) act({action: a, player: p, args: "Web-Dashboard"}); }
+  else if (a === "report-close") act({action: a, id});
+  else if (a === "ticket-close") { if (confirm(`Ticket #${id} schließen?`)) act({action: a, id}); }
+  else if (a === "ticket-reply") {
+    modal(`<h3>Antwort auf Ticket #${esc(id)}</h3><textarea id="m-reply" rows="5" maxlength="1000"></textarea>
+      <div class="row"><button class="btn" data-act="close">Abbrechen</button><button class="btn acc" data-act="send-reply" data-id="${esc(id)}">Senden</button></div>`);
+  }
+  else if (a === "send-reply") { const t = $("m-reply").value.trim(); if (!t) return; closeModal(); act({action: "ticket-reply", id, text: t}); }
+});
+
 async function load(fromLogin) {
   if (!token) { $("login").style.display = "grid"; return; }
   try {
     const r = await fetch("/api/overview", {headers: {"X-Token": token}});
     if (r.status === 401) { $("login").style.display = "grid"; $("err").textContent = fromLogin ? "Token ungültig" : ""; return; }
     const d = await r.json();
+    D = d;
+    $("me").textContent = d.me ? "angemeldet als " + d.me : "";
     try { localStorage.setItem("bs-token", token); } catch {}
     if (location.search.includes("token=")) history.replaceState(null, "", "/");
     $("login").style.display = "none";
@@ -134,16 +208,22 @@ async function load(fromLogin) {
     $("k-bans").textContent = t.bans ?? 0; $("k-mutes").textContent = t.mutes ?? 0;
     $("k-reports").textContent = t.reports ?? 0; $("k-tickets").textContent = t.tickets ?? 0;
     const maxS = Math.max(1, ...d.servers.map(s => s.players));
-    $("servers").innerHTML = d.servers.map(s => `<div class="bar"><span>${esc(s.name)}</span><div class="t"><div class="f" style="width:${100 * s.players / maxS}%"></div></div><b>${s.players}</b></div>`).join("") || '<div class="empty">Keine Server</div>';
-    table($("players"), ["Spieler", "Server", "Ping", "Online"], d.players.sort((a, b) => a.name.localeCompare(b.name))
-      .map(p => [esc(p.name), esc(p.server), `<span class="pill ${p.ping < 80 ? "p-ok" : p.ping < 200 ? "p-warn" : "p-bad"}">${p.ping} ms</span>`, Math.floor(p.online / 60) + " h " + p.online % 60 + " m"]), "Niemand online");
-    table($("reports"), ["#", "Gemeldet", "Grund", "Von", "Status"], d.reports.map(r => ["#" + r.id, esc(r.target), esc(r.reason), esc(r.reporter),
-      r.status === "OPEN" ? '<span class="pill p-bad">offen</span>' : `<span class="pill p-warn">${esc(r.handler)}</span>`]), "Keine offenen Reports 🎉");
-    const pun = (rows) => rows.map(b => [esc(b.name), esc(b.reason), esc(b.staff), date(b.created), b.active ? `<span class="pill p-bad">${left(b.until)}</span>` : '<span class="pill p-mut">aufgehoben</span>']);
-    table($("bans"), ["Spieler", "Grund", "Von", "Datum", "Status"], pun(d.bans), "Noch keine Bans");
-    table($("mutes"), ["Spieler", "Grund", "Von", "Datum", "Status"], pun(d.mutes), "Noch keine Mutes");
-    table($("tickets"), ["#", "Spieler", "Betreff", "Status", "Bearbeiter", "Aktualisiert"], d.tickets.map(t => ["#" + t.id, esc(t.name), esc(t.subject),
-      t.status === "OPEN" ? '<span class="pill p-bad">wartet</span>' : '<span class="pill p-ok">beantwortet</span>', esc(t.assignee || "–"), date(t.updated)]), "Keine offenen Tickets");
+    $("servers").innerHTML = d.servers.map(s => `<div class="bar"><span>${esc(s.name)}</span><div class="t"><div class="f" style="width:${100 * s.players / maxS}%"></div></div><b>${s.players}</b>${s.tps !== undefined
+      ? `<div class="stat"><span style="color:${s.tps >= 19 ? "var(--ok)" : s.tps >= 15 ? "var(--warn)" : "var(--bad)"}">${s.tps} TPS</span> · ${s.mspt} ms · RAM ${s.ram}/${s.ramMax} MB · ${s.chunks} Chunks · ${s.entities} Entities</div>` : ""}</div>`).join("") || '<div class="empty">Keine Server</div>';
+    const btns = n => `<button class="btn" data-act="open-punish" data-type="KICK" data-player="${esc(n)}">Kick</button><button class="btn" data-act="open-punish" data-type="MUTE" data-player="${esc(n)}">Mute</button><button class="btn red" data-act="open-punish" data-type="BAN" data-player="${esc(n)}">Ban</button>`;
+    table($("players"), ["Spieler", "Server", "Ping", "Online", ""], d.players.sort((a, b) => a.name.localeCompare(b.name))
+      .map(p => [esc(p.name) + (p.bedrock ? ' <span class="pill p-mut">Bedrock</span>' : ""), esc(p.server), `<span class="pill ${p.ping < 80 ? "p-ok" : p.ping < 200 ? "p-warn" : "p-bad"}">${p.ping} ms</span>`, Math.floor(p.online / 60) + " h " + p.online % 60 + " m", btns(p.name)]), "Niemand online");
+    table($("reports"), ["#", "Gemeldet", "Grund", "Von", "Status", ""], d.reports.map(r => ["#" + r.id, esc(r.target), esc(r.reason), esc(r.reporter),
+      r.status === "OPEN" ? '<span class="pill p-bad">offen</span>' : `<span class="pill p-warn">${esc(r.handler)}</span>`,
+      `<button class="btn red" data-act="open-punish" data-type="BAN" data-player="${esc(r.target)}">Strafen</button><button class="btn green" data-act="report-close" data-id="${r.id}">Schließen</button>`]), "Keine offenen Reports 🎉");
+    const live = b => b.active && (b.until < 0 || b.until > Date.now());
+    const pun = (rows, un) => rows.map(b => [esc(b.name), esc(b.reason), esc(b.staff), date(b.created), live(b) ? `<span class="pill p-bad">${left(b.until)}</span>` : '<span class="pill p-mut">aufgehoben</span>',
+      live(b) ? `<button class="btn green" data-act="${un}" data-player="${esc(b.name)}">${un === "unban" ? "Entbannen" : "Entmuten"}</button>` : ""]);
+    table($("bans"), ["Spieler", "Grund", "Von", "Datum", "Status", ""], pun(d.bans, "unban"), "Noch keine Bans");
+    table($("mutes"), ["Spieler", "Grund", "Von", "Datum", "Status", ""], pun(d.mutes, "unmute"), "Noch keine Mutes");
+    table($("tickets"), ["#", "Spieler", "Betreff", "Status", "Bearbeiter", "Aktualisiert", ""], d.tickets.map(t => ["#" + t.id, esc(t.name), esc(t.subject),
+      t.status === "OPEN" ? '<span class="pill p-bad">wartet</span>' : '<span class="pill p-ok">beantwortet</span>', esc(t.assignee || "–"), date(t.updated),
+      `<button class="btn acc" data-act="ticket-reply" data-id="${t.id}">Antworten</button><button class="btn" data-act="ticket-close" data-id="${t.id}">Schließen</button>`]), "Keine offenen Tickets");
     chart(d.history);
     $("dot").classList.remove("off"); $("upd").textContent = "aktualisiert " + new Date().toLocaleTimeString("de-DE");
   } catch (e) {

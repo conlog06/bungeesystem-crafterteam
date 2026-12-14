@@ -118,11 +118,37 @@ public final class WebPanel {
                 return;
             }
             if (path.equals("/api/overview")) {
-                if (!authorized(ex)) {
+                String account = account(ex);
+                if (account == null) {
                     send(ex, 401, "application/json", "{\"error\":\"Token ungültig\"}");
                     return;
                 }
-                send(ex, 200, "application/json; charset=utf-8", overview());
+                String json = overview();
+                send(ex, 200, "application/json; charset=utf-8", "{\"me\":" + q(account) + "," + json.substring(1));
+                return;
+            }
+            if (path.equals("/api/action")) {
+                String account = account(ex);
+                if (account == null) {
+                    send(ex, 401, "application/json", "{\"error\":\"Token ungültig\"}");
+                    return;
+                }
+                if (!"POST".equals(ex.getRequestMethod())) {
+                    send(ex, 405, "text/plain", "POST erwartet");
+                    return;
+                }
+                if (!cfg().getBoolean("actions", true)) {
+                    send(ex, 403, "application/json", "{\"ok\":false,\"output\":[\"Aktionen sind in der config.yml deaktiviert (webpanel.actions)\"]}");
+                    return;
+                }
+                byte[] body = ex.getRequestBody().readNBytes(8192);
+                Map<String, String> form = new java.util.HashMap<>();
+                for (String part : new String(body, StandardCharsets.UTF_8).split("&")) {
+                    int eq = part.indexOf('=');
+                    if (eq > 0) form.put(URLDecoder.decode(part.substring(0, eq), StandardCharsets.UTF_8), URLDecoder.decode(part.substring(eq + 1), StandardCharsets.UTF_8));
+                }
+                send(ex, 200, "application/json; charset=utf-8", action(account, form));
+                cachedAt = 0; // Übersicht sofort neu laden
                 return;
             }
             send(ex, 404, "text/plain", "Nicht gefunden");
@@ -131,7 +157,21 @@ public final class WebPanel {
         }
     }
 
-    private boolean authorized(HttpExchange ex) {
+    /** Konto zum Token: Haupt-Token = "Admin", sonst webpanel.accounts (Name: Token). null = kein Zugriff. */
+    private String account(HttpExchange ex) {
+        String given = given(ex);
+        if (given == null || given.isBlank()) return null;
+        byte[] g = given.getBytes(StandardCharsets.UTF_8);
+        if (MessageDigest.isEqual(g, token().getBytes(StandardCharsets.UTF_8))) return cfg().getString("admin-name", "Admin");
+        Configuration acc = cfg().getSection("accounts");
+        for (String name : acc.getKeys()) {
+            String t = acc.getString(name, "");
+            if (t.length() >= 16 && MessageDigest.isEqual(g, t.getBytes(StandardCharsets.UTF_8))) return name;
+        }
+        return null;
+    }
+
+    private String given(HttpExchange ex) {
         String given = ex.getRequestHeaders().getFirst("X-Token");
         if (given == null) {
             String q = ex.getRequestURI().getRawQuery();
@@ -139,9 +179,66 @@ public final class WebPanel {
                 if (part.startsWith("token=")) given = URLDecoder.decode(part.substring(6), StandardCharsets.UTF_8);
             }
         }
-        if (given == null) return false;
-        // zeitkonstanter Vergleich
-        return MessageDigest.isEqual(given.getBytes(StandardCharsets.UTF_8), token().getBytes(StandardCharsets.UTF_8));
+        return given;
+    }
+
+    // ---------------------------------------------------------------- Aktionen
+
+    private static final java.util.Set<String> COMMANDS = java.util.Set.of("ban", "mute", "unban", "unmute", "kick", "warn");
+
+    private String action(String account, Map<String, String> f) {
+        String type = f.getOrDefault("action", "");
+        String player = f.getOrDefault("player", "").trim();
+        if (!player.isEmpty() && !player.matches("[.*]?[A-Za-z0-9_]{1,16}")) return result(false, List.of("Ungültiger Spielername"));
+        plugin.getLogger().info("Web-Dashboard: " + account + " → " + type + " " + player + " " + f.getOrDefault("args", "") + f.getOrDefault("id", ""));
+        try {
+            if (COMMANDS.contains(type)) {
+                if (player.isEmpty()) return result(false, List.of("Kein Spieler angegeben"));
+                String args = f.getOrDefault("args", "").replace("\n", " ").trim();
+                WebSender sender = new WebSender(account);
+                String line = type.equals("warn") ? plugin.commandName("warn") + " add " + player + " " + (args.isEmpty() ? "Verwarnung" : args)
+                        : plugin.commandName(type) + " " + player + (args.isEmpty() ? "" : " " + args);
+                ProxyServer.getInstance().getPluginManager().dispatchCommand(sender, line);
+                // Antworten kommen teils asynchron (Datenbank) – kurz warten
+                for (int i = 0; i < 20 && sender.output.isEmpty(); i++) Thread.sleep(100);
+                Thread.sleep(300);
+                return result(true, sender.output.isEmpty() ? List.of("Ausgeführt: /" + line) : sender.output);
+            }
+            int id = Integer.parseInt(f.getOrDefault("id", "0"));
+            switch (type) {
+                case "ticket-reply" -> {
+                    String text = f.getOrDefault("text", "").trim();
+                    if (text.isEmpty() || plugin.tickets() == null) return result(false, List.of("Kein Text / Ticket-Modul aus"));
+                    plugin.tickets().webReply(id, account, text.length() > 1000 ? text.substring(0, 1000) : text);
+                    return result(true, List.of("Antwort zu Ticket #" + id + " gespeichert"));
+                }
+                case "ticket-close" -> {
+                    if (plugin.tickets() == null) return result(false, List.of("Ticket-Modul aus"));
+                    plugin.tickets().webClose(id, account);
+                    return result(true, List.of("Ticket #" + id + " geschlossen"));
+                }
+                case "report-close" -> {
+                    int n = plugin.db().submit(con -> de.crafterteam.bungeesystem.core.Database.exec(con,
+                            "update bs_reports set status = 'CLOSED', handler = ?, handled_at = ? where id = ? and status <> 'CLOSED'",
+                            account, System.currentTimeMillis(), id)).get(5, TimeUnit.SECONDS);
+                    return result(n > 0, List.of(n > 0 ? "Report #" + id + " geschlossen" : "Report nicht gefunden"));
+                }
+                default -> {
+                    return result(false, List.of("Unbekannte Aktion"));
+                }
+            }
+        } catch (Exception e) {
+            return result(false, List.of("Fehler: " + e.getMessage()));
+        }
+    }
+
+    private static String result(boolean ok, List<String> out) {
+        StringBuilder sb = new StringBuilder("{\"ok\":").append(ok).append(",\"output\":[");
+        for (int i = 0; i < out.size(); i++) {
+            if (i > 0) sb.append(',');
+            sb.append(q(out.get(i)));
+        }
+        return sb.append("]}").toString();
     }
 
     private static void send(HttpExchange ex, int code, String type, String body) throws IOException {
@@ -172,7 +269,21 @@ public final class WebPanel {
         for (int i = 0; i < servers.size(); i++) {
             ServerInfo s = servers.get(i);
             if (i > 0) sb.append(',');
-            sb.append("{\"name\":").append(q(s.getName())).append(",\"players\":").append(s.getPlayers().size()).append('}');
+            sb.append("{\"name\":").append(q(s.getName())).append(",\"players\":").append(s.getPlayers().size());
+            var st = plugin.bridge() == null ? null : plugin.bridge().stats(s.getName());
+            if (st != null) sb.append(",\"tps\":").append(Math.round(st.tps() * 10) / 10.0).append(",\"mspt\":").append(Math.round(st.mspt() * 10) / 10.0)
+                    .append(",\"ram\":").append(st.usedMb()).append(",\"ramMax\":").append(st.maxMb())
+                    .append(",\"chunks\":").append(st.chunks()).append(",\"entities\":").append(st.entities());
+            sb.append('}');
+        }
+        sb.append("],\"reasons\":[");
+        if (plugin.punish() != null) {
+            int ri = 0;
+            for (var reason : plugin.punish().allReasons()) {
+                if (ri++ > 0) sb.append(',');
+                sb.append("{\"id\":").append(q(reason.id())).append(",\"name\":").append(q(de.crafterteam.bungeesystem.punish.PunishManager.strip(reason.name())))
+                        .append(",\"type\":").append(q(reason.type().name())).append(",\"duration\":").append(q(reason.durationText())).append('}');
+            }
         }
         sb.append("],\"players\":[");
         int i = 0;
@@ -180,7 +291,7 @@ public final class WebPanel {
             if (i++ > 0) sb.append(',');
             var session = plugin.players().session(p.getUniqueId());
             sb.append("{\"name\":").append(q(p.getName())).append(",\"server\":").append(q(p.getServer() == null ? "-" : p.getServer().getInfo().getName()))
-                    .append(",\"ping\":").append(p.getPing()).append(",\"online\":").append(session == null ? 0 : session.onlineTime() / 60_000L).append('}');
+                    .append(",\"ping\":").append(p.getPing()).append(",\"bedrock\":").append(de.crafterteam.bungeesystem.util.Bedrock.is(p.getUniqueId())).append(",\"online\":").append(session == null ? 0 : session.onlineTime() / 60_000L).append('}');
         }
         sb.append("],\"history\":[");
         synchronized (history) {

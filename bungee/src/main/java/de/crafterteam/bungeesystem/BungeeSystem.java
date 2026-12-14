@@ -92,6 +92,9 @@ public final class BungeeSystem extends Plugin {
         DEFAULT_COMMANDS.put("support", List.of("support"));
         DEFAULT_COMMANDS.put("bugreport", List.of("bugreport", "bug"));
         DEFAULT_COMMANDS.put("ticket", List.of("ticket", "tickets"));
+        DEFAULT_COMMANDS.put("2fa", List.of("2fa", "login"));
+        DEFAULT_COMMANDS.put("store", List.of("store", "shop", "buy"));
+        DEFAULT_COMMANDS.put("language", List.of("language", "sprache", "lang"));
         DEFAULT_COMMANDS.put("rejoin", List.of("rejoin", "zurück", "zurueck"));
         DEFAULT_COMMANDS.put("serverstatus", List.of("serverstatus", "servers"));
         DEFAULT_COMMANDS.put("maintenance", List.of("maintenance", "wartung"));
@@ -113,7 +116,7 @@ public final class BungeeSystem extends Plugin {
         DEFAULT_COMMANDS.put("admin", List.of("bungeesystem", "bsys"));
     }
 
-    private YamlFile configFile, messagesFile;
+    private YamlFile configFile, messagesFile, messagesEnFile;
     private Messages messages;
     private Database db;
     private PlayerManager players;
@@ -133,6 +136,7 @@ public final class BungeeSystem extends Plugin {
     private DiscordModule discord;
     private TeamSpeakModule teamspeak;
     private de.crafterteam.bungeesystem.team.TicketModule tickets;
+    private de.crafterteam.bungeesystem.team.TwoFactorModule twoFactor;
     private de.crafterteam.bungeesystem.web.WebPanel webPanel;
     private final Map<String, String> commandNames = new ConcurrentHashMap<>();
     /** Module, die beim Start geladen wurden bzw. per /bungeesystem modules disable kurz aus sind. */
@@ -145,6 +149,7 @@ public final class BungeeSystem extends Plugin {
     public void onEnable() {
         configFile = new YamlFile(this, "config.yml");
         messagesFile = new YamlFile(this, "messages.yml");
+        messagesEnFile = new YamlFile(this, "messages_en.yml");
         // LuckPerms-Vorlage für /bungeesystem lpsetup bereitlegen
         try {
             java.io.File lp = new java.io.File(getDataFolder(), "luckperms-vorlage.txt");
@@ -158,7 +163,8 @@ public final class BungeeSystem extends Plugin {
         }
         configFile.load();
         messagesFile.load();
-        messages = new Messages(messagesFile);
+        messagesEnFile.load();
+        messages = new Messages(messagesFile, messagesEnFile, this);
 
         db = new Database(this, config().getSection("mysql"));
         try {
@@ -230,6 +236,13 @@ public final class BungeeSystem extends Plugin {
             tickets = new de.crafterteam.bungeesystem.team.TicketModule(this);
             tickets.register();
         });
+        load("twofactor", () -> {
+            twoFactor = new de.crafterteam.bungeesystem.team.TwoFactorModule(this);
+            getProxy().getPluginManager().registerListener(this, twoFactor);
+            twoFactor.register();
+        });
+        load("store", () -> new de.crafterteam.bungeesystem.community.StoreModule(this).register());
+        load("language", () -> messages.registerLanguageCommand(this));
         // ---- Netzwerk
         network = new NetworkModule(this);
         pm.registerListener(this, network);
@@ -358,6 +371,7 @@ public final class BungeeSystem extends Plugin {
     public void reload() {
         configFile.load();
         messagesFile.load();
+        messagesEnFile.load();
         if (punish != null) punish.loadReasons();
     }
 
@@ -367,7 +381,7 @@ public final class BungeeSystem extends Plugin {
     public static final List<String> MODULES = List.of("punish", "report", "notify", "friends", "party", "clan", "onlinetime", "chat", "cmdblock",
             "teamchat", "adminchat", "teamonline", "jointo", "whereis", "staffstats", "warn", "exemption", "support", "bugreport", "tickets",
             "maintenance", "motd", "hub", "servers", "broadcast", "autobroadcast", "help", "links", "ping", "online", "whereami", "debug",
-            "poll", "joinme", "advert", "coins", "rankinfo", "discord", "teamspeak", "webpanel", "routing", "worldevolution");
+            "poll", "joinme", "advert", "coins", "rankinfo", "discord", "teamspeak", "webpanel", "routing", "twofactor", "store", "language", "worldevolution");
 
     private void load(String module, Runnable init) {
         if (!module(module)) return;
@@ -530,6 +544,10 @@ public final class BungeeSystem extends Plugin {
 
     public PollModule poll() {
         return poll;
+    }
+
+    public de.crafterteam.bungeesystem.team.TwoFactorModule twoFactor() {
+        return twoFactor;
     }
 
     public de.crafterteam.bungeesystem.team.TicketModule tickets() {

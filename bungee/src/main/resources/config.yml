@@ -30,6 +30,9 @@ modules:
   support: true
   bugreport: true
   tickets: true
+  twofactor: true           # Team-2FA: wer bungeesystem.2fa.required hat, muss beim Login einen Code eingeben
+  store: true               # /store + Befehle für Tebex (Coins/Ränge nach Kauf)
+  language: true            # Deutsch/Englisch je nach Client-Sprache, /language
   # Social
   friends: true
   party: true
@@ -116,6 +119,9 @@ commands:
   ticket: [ticket, tickets]
   rejoin: [rejoin, zurück, zurueck]
   serverstatus: [serverstatus, servers]
+  2fa: [2fa, login]
+  store: [store, shop, buy]
+  language: [language, sprache, lang]
   maintenance: [maintenance, wartung]
   motd: [motd]
   # /l und /lobby: in einer Lobby wird man zum Spawn teleportiert (LobbySystem)
@@ -287,7 +293,36 @@ webpanel:
   host: 0.0.0.0
   port: 8166
   public-host: localhost
-  token: ''
+  token: ''                 # Haupt-Token (Name im Log/Strafen: admin-name)
+  admin-name: Admin
+  actions: true             # Bannen/Muten/Kicken/Tickets direkt im Browser
+  # eigene Zugänge fürs Team – Name: Token (min. 16 Zeichen). Der Name erscheint als "Von" bei Strafen.
+  accounts: {}
+  #  Constantin: 'ein-langes-geheimes-token-123456'
+
+# Team-2FA (TOTP: Google Authenticator, Authy, 2FAS …). Permission bungeesystem.2fa.required an Team-Gruppen geben.
+# Ablauf: /2fa setup → Schlüssel in der App eintragen → /2fa <Code>. Zurücksetzen: /2fa reset <Spieler> (bungeesystem.2fa.reset)
+twofactor:
+  issuer: CrafterTeam
+  trust-days: 7             # gleiche IP innerhalb von X Tagen = kein Code nötig (0 = immer Code)
+  timeout-seconds: 180      # so lange hat man Zeit für den Code, dann Kick
+
+# Shop (z. B. Tebex). Befehle im Tebex-Paket (Proxy/BungeeCord-Server):
+#   store coins {username} 10000
+#   store rank {username} vip 30        (30 Tage; ohne Zahl = permanent)
+#   store announce {username} VIP (30 Tage)
+store:
+  url: 'https://store.crafterteam.de'
+  announce: true
+  rank-command: 'lpb user {player} parent add {rank}'
+  rank-command-temp: 'lpb user {player} parent addtemp {rank} {days}d'
+
+# Sprache: Spieler mit nicht-deutscher Client-Sprache bekommen messages_en.yml (fehlende Texte → Deutsch). /language de|en|auto
+language:
+  enabled: true
+  auto-detect: true
+  default: de
+  german-locales: [de]
 
 # ═══════════════════════════════════════════════════════════════════
 #  Netzwerk

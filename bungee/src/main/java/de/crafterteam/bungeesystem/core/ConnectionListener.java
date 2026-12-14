@@ -46,6 +46,7 @@ public final class ConnectionListener implements Listener {
     public void onPostLogin(PostLoginEvent e) {
         ProxiedPlayer p = e.getPlayer();
         plugin.players().join(p);
+        plugin.messages().loadLanguage(p);
         if (plugin.clans() != null) plugin.clans().refresh(p.getUniqueId());
         ProxyServer.getInstance().getScheduler().schedule(plugin, () -> {
             if (!p.isConnected()) return;
@@ -90,6 +91,7 @@ public final class ConnectionListener implements Listener {
     public void onQuit(PlayerDisconnectEvent e) {
         ProxiedPlayer p = e.getPlayer();
         plugin.players().quit(p);
+        plugin.messages().forget(p.getUniqueId());
         if (plugin.friends() != null) {
             plugin.friends().announce(p, false);
             plugin.friends().forget(p.getUniqueId());

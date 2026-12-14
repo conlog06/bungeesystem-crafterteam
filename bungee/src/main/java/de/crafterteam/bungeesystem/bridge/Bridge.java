@@ -111,6 +111,8 @@ public final class Bridge implements Listener {
     public void pack(ProxiedPlayer p) {
         var c = plugin.config().getSection("resourcepack");
         if (!c.getBoolean("enabled", true)) return;
+        // Bedrock (Geyser) kann keine Java-Ressourcenpakete laden
+        if (de.crafterteam.bungeesystem.util.Bedrock.is(p.getUniqueId())) return;
         var session = plugin.players().session(p.getUniqueId());
         boolean loaded = session != null && session.packLoaded;
         String[] info = packInfo();
@@ -286,6 +288,20 @@ public final class Bridge implements Listener {
                 "update ls_players set coins = coins - ? where uuid = ? and coins >= ?", amount, uuid.toString(), amount) > 0);
     }
 
+    /** Leistungswerte eines Spielservers (vom Addon, alle 10 s) */
+    public record ServerStats(double tps, double mspt, long usedMb, long maxMb, int chunks, int entities, long at) {
+        public boolean fresh() {
+            return System.currentTimeMillis() - at < 30_000L;
+        }
+    }
+
+    private final java.util.Map<String, ServerStats> stats = new java.util.concurrent.ConcurrentHashMap<>();
+
+    public ServerStats stats(String server) {
+        ServerStats s = stats.get(server);
+        return s != null && s.fresh() ? s : null;
+    }
+
     // ---------------------------------------------------------------- Empfangen
 
     @EventHandler
@@ -298,6 +314,8 @@ public final class Bridge implements Listener {
             String type = in.readUTF();
             switch (type) {
                 case "ADDON" -> addonServers.add(server.getInfo().getName());
+                case "STATS" -> stats.put(server.getInfo().getName(), new ServerStats(in.readDouble(), in.readDouble(), in.readLong(), in.readLong(),
+                        in.readInt(), in.readInt(), System.currentTimeMillis()));
                 case "SERVER_INFO" -> {
                     String name = server.getInfo().getName();
                     ServerReport r = new ServerReport(in.readUTF(), in.readUTF(), in.readBoolean(), in.readUTF(), in.readUTF(), System.currentTimeMillis());
@@ -331,6 +349,8 @@ public final class Bridge implements Listener {
                     if (line.startsWith("/")) line = line.substring(1);
                     // nur im Namen des Spielers, über dessen Verbindung die Nachricht kam
                     if (!uuid.equals(player.getUniqueId())) return;
+                    // Team-2FA noch nicht bestätigt → keine Befehle über GUIs der Spielserver
+                    if (plugin.twoFactor() != null && plugin.twoFactor().locked(uuid)) return;
                     ProxiedPlayer target = player;
                     String cmd = line.split(" ", 2)[0].toLowerCase();
                     if (!allowed.contains(cmd)) {

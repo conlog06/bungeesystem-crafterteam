@@ -245,6 +245,27 @@ public final class TicketModule {
         }
     }
 
+    /** Antwort aus dem Web-Dashboard */
+    public void webReply(int id, String staff, String text) {
+        get(id).thenAccept(t -> {
+            if (t == null || t.status().equals("CLOSED")) return;
+            addMessage(id, staff, true, text);
+            if (t.assignee().isBlank()) plugin.db().run(con -> Database.exec(con, "update bs_tickets set assignee = ? where id = ?", staff, id));
+            ProxiedPlayer owner = ProxyServer.getInstance().getPlayer(t.uuid());
+            if (owner != null) m().send(owner, "ticket.answer-received", "id", Integer.toString(id), "staff", staff, "message", text, "cmd", cmd());
+        });
+    }
+
+    /** Schließen aus dem Web-Dashboard */
+    public void webClose(int id, String staff) {
+        get(id).thenAccept(t -> {
+            if (t == null) return;
+            plugin.db().run(con -> Database.exec(con, "update bs_tickets set status = 'CLOSED', updated = ? where id = ?", System.currentTimeMillis(), id));
+            ProxiedPlayer owner = ProxyServer.getInstance().getPlayer(t.uuid());
+            if (owner != null) m().send(owner, "ticket.closed-by-staff", "id", Integer.toString(id), "staff", staff);
+        });
+    }
+
     private void close(ProxiedPlayer p, Ticket t, boolean staff) {
         plugin.db().run(con -> Database.exec(con, "update bs_tickets set status = 'CLOSED', updated = ? where id = ?", System.currentTimeMillis(), t.id()));
         m().send(p, "ticket.closed", "id", Integer.toString(t.id()));

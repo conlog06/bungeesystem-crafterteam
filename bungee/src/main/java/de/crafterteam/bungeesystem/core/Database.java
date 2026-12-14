@@ -160,6 +160,10 @@ public final class Database {
                         + "status varchar(16) not null default 'OPEN', handler varchar(16) not null default '', index idx_status (status))");
                 st.executeUpdate("create table if not exists bs_adverts (uuid varchar(36) not null primary key, referrer varchar(36) not null, "
                         + "created bigint not null, index idx_referrer (referrer))");
+                st.executeUpdate("create table if not exists bs_staff_auth (uuid varchar(36) not null primary key, secret varchar(64) not null, "
+                        + "last_ip varchar(64) not null default '', last_verified bigint not null default 0, created bigint not null default 0)");
+                st.executeUpdate("create table if not exists bs_store_log (id int auto_increment primary key, player_name varchar(16) not null, "
+                        + "action varchar(16) not null, value varchar(128) not null, created bigint not null, index idx_player (player_name))");
                 st.executeUpdate("create table if not exists bs_tickets (id int auto_increment primary key, uuid varchar(36) not null, "
                         + "player_name varchar(16) not null, subject varchar(128) not null, status varchar(16) not null default 'OPEN', "
                         + "assignee varchar(16) not null default '', created bigint not null, updated bigint not null, index idx_status (status), index idx_uuid (uuid))");
@@ -190,6 +194,7 @@ public final class Database {
                         + "max_players int not null default 0, updated bigint not null default 0)");
             }
             addColumn(con, "bs_bans", "ip", "varchar(45) not null default ''");
+            addColumn(con, "bs_players", "language", "varchar(8) not null default ''");
             addColumn(con, "bs_bans", "reason_id", "varchar(32) not null default ''");
             addColumn(con, "bs_bans", "server", "varchar(64) not null default ''");
             addColumn(con, "bs_bans", "unbanned_at", "bigint not null default 0");

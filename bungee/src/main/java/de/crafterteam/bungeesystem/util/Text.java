@@ -86,12 +86,14 @@ public final class Text {
             for (BaseComponent c : TextComponent.fromLegacyText(color(label))) {
                 if (action.startsWith("suggest:")) {
                     c.setClickEvent(new ClickEvent(ClickEvent.Action.SUGGEST_COMMAND, action.substring(8)));
+                } else if (action.startsWith("copy:")) {
+                    c.setClickEvent(new ClickEvent(ClickEvent.Action.COPY_TO_CLIPBOARD, action.substring(5)));
                 } else if (action.startsWith("url:")) {
                     c.setClickEvent(new ClickEvent(ClickEvent.Action.OPEN_URL, action.substring(4)));
                 } else {
                     c.setClickEvent(new ClickEvent(ClickEvent.Action.RUN_COMMAND, action));
                 }
-                String h = hover != null && !hover.isBlank() ? hover : "&7" + action.replaceFirst("^(suggest|url):", "");
+                String h = hover != null && !hover.isBlank() ? hover : "&7" + action.replaceFirst("^(suggest|url|copy):", "");
                 c.setHoverEvent(new HoverEvent(HoverEvent.Action.SHOW_TEXT, new net.md_5.bungee.api.chat.hover.content.Text(TextComponent.fromLegacyText(color(h)))));
                 out.add(c);
             }

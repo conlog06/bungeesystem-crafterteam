@@ -11,6 +11,13 @@ Arbeitet mit derselben MySQL-Datenbank wie das [LobbySystem](https://github.com/
 | `BungeeSystem-x.jar` | `plugins/` des **BungeeCord-Proxys** |
 | `BungeeSystemAddon-x.jar` | `plugins/` jedes **Paper-Servers**, auf dem die GUIs (Reports, Strafen) gehen sollen |
 
+## Neu in 1.8.0
+- **Team-2FA (TOTP):** Wer `bungeesystem.2fa.required` hat, muss nach dem Login einen Code aus einer Authenticator-App eingeben (`/2fa setup`, dann `/2fa <Code>`). Bis dahin: keine Befehle, kein Chat, keine Proxy-Rechte, kein Serverwechsel, keine GUI-Befehle. Gleiche IP innerhalb von 7 Tagen = kein Code. Zurücksetzen: `/2fa reset <Spieler>`
+- **Web-Dashboard mit Aktionen:** Bannen (mit Vorlagen), Muten, Kicken, Verwarnen, Entbannen/Entmuten, Reports schließen, Tickets beantworten/schließen. Eigene Zugänge pro Teammitglied (`webpanel.accounts`), der Name steht als „Von“ bei der Strafe. Pro Server **TPS, MSPT, RAM, Chunks, Entities** (Addon auf den Spielservern nötig)
+- **Shop/Tebex:** `store coins|rank|announce` als Befehle im Tebex-Paket, Rang über LuckPerms-Vorlage, Kaufmeldung im Chat & Discord, Log in `bs_store_log`, `/store` zeigt den Shop-Link
+- **Englisch:** Spieler mit nicht-deutscher Client-Sprache bekommen die Texte aus `messages_en.yml` (fehlende → Deutsch), `/language de|en|auto`
+- **Bedrock (Geyser/Floodgate):** wird erkannt (mit oder ohne Floodgate-API), bekommt kein Java-Ressourcenpaket, im Dashboard markiert
+
 ## Neu in 1.6.0
 
 - **Clan-Farbe** `/clan color <Farbe|#hex>` (Leader): gelb, gold, rot, dunkelrot, pink, lila, blau, dunkelblau, türkis, dunkeltürkis, grün, dunkelgrün, weiß, grau – Hex mit `bungeesystem.clan.hexcolor` bzw. `lobbysystem.clan.hexcolor`. Farbe gilt im Chat, im Tab (Addon/LobbySystem/WorldEvolution) und im Lobby-Scoreboard.
