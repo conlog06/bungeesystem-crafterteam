@@ -296,6 +296,13 @@ webpanel:
   token: ''                 # Haupt-Token (Name im Log/Strafen: admin-name)
   admin-name: Admin
   actions: true             # Bannen/Muten/Kicken/Tickets direkt im Browser
+  local-server: true        # eigenes Dashboard direkt auf dem Proxy (Port oben). false = nur das externe Dashboard
+  # Externes Dashboard (Repo conlog06/dashboard-ct, z. B. auf Render): der Proxy meldet sich selbst dort – kein Port nötig
+  remote:
+    enabled: false
+    url: 'https://crafterteam-dashboard.onrender.com'
+    key: ''                 # PROXY_KEY aus Render (Environment)
+    interval-seconds: 4
   # eigene Zugänge fürs Team – Name: Token (min. 16 Zeichen). Der Name erscheint als "Von" bei Strafen.
   accounts: {}
   #  Constantin: 'ein-langes-geheimes-token-123456'

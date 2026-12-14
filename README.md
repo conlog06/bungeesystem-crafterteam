@@ -11,6 +11,9 @@ Arbeitet mit derselben MySQL-Datenbank wie das [LobbySystem](https://github.com/
 | `BungeeSystem-x.jar` | `plugins/` des **BungeeCord-Proxys** |
 | `BungeeSystemAddon-x.jar` | `plugins/` jedes **Paper-Servers**, auf dem die GUIs (Reports, Strafen) gehen sollen |
 
+## Neu in 1.8.1
+- **Externes Dashboard (Render):** Repo `conlog06/dashboard-ct` auf Render deployen, dann `webpanel.remote` in der config.yml ausfüllen – der Proxy meldet sich selbst dort (nur ausgehend, kein offener Port, Datenbank bleibt privat). Team-Login mit Name + Passwort, HTTPS, alle Aktionen wie im lokalen Dashboard
+
 ## Neu in 1.8.0
 - **Team-2FA (TOTP):** Wer `bungeesystem.2fa.required` hat, muss nach dem Login einen Code aus einer Authenticator-App eingeben (`/2fa setup`, dann `/2fa <Code>`). Bis dahin: keine Befehle, kein Chat, keine Proxy-Rechte, kein Serverwechsel, keine GUI-Befehle. Gleiche IP innerhalb von 7 Tagen = kein Code. Zurücksetzen: `/2fa reset <Spieler>`
 - **Web-Dashboard mit Aktionen:** Bannen (mit Vorlagen), Muten, Kicken, Verwarnen, Entbannen/Entmuten, Reports schließen, Tickets beantworten/schließen. Eigene Zugänge pro Teammitglied (`webpanel.accounts`), der Name steht als „Von“ bei der Strafe. Pro Server **TPS, MSPT, RAM, Chunks, Entities** (Addon auf den Spielservern nötig)

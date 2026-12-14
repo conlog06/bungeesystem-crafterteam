@@ -60,6 +60,9 @@ public final class WebPanel {
     }
 
     public void start() {
+        ProxyServer.getInstance().getScheduler().schedule(plugin, this::sample, 0, 1, TimeUnit.MINUTES);
+        if (cfg().getBoolean("remote.enabled", false)) startRemote();
+        if (!cfg().getBoolean("local-server", true)) return;
         if (token().length() < 16) {
             byte[] b = new byte[18];
             new SecureRandom().nextBytes(b);
@@ -79,12 +82,104 @@ public final class WebPanel {
         }));
         server.createContext("/", this::handle);
         server.start();
-        ProxyServer.getInstance().getScheduler().schedule(plugin, this::sample, 0, 1, TimeUnit.MINUTES);
         plugin.getLogger().info("Web-Dashboard: " + url());
     }
 
     public void stop() {
+        remoteRunning = false;
         if (server != null) server.stop(0);
+    }
+
+    // ---------------------------------------------------------------- Externes Dashboard (z. B. Render)
+
+    private volatile boolean remoteRunning;
+    private final java.util.List<String> pendingResults = new java.util.concurrent.CopyOnWriteArrayList<>();
+    private volatile boolean remoteWarned;
+
+    /**
+     * Meldet sich regelmäßig beim externen Dashboard (dashboard-ct), schickt die Übersicht und holt Aktionen ab.
+     * Nur ausgehende HTTPS-Verbindungen – kein offener Port nötig.
+     */
+    private void startRemote() {
+        String base = cfg().getString("remote.url", "").replaceAll("/+$", "");
+        String key = cfg().getString("remote.key", "");
+        if (!base.startsWith("https://") && !base.startsWith("http://") || key.isBlank()) {
+            plugin.getLogger().warning("Web-Dashboard (extern): webpanel.remote.url und webpanel.remote.key in der config.yml eintragen.");
+            return;
+        }
+        remoteRunning = true;
+        java.net.http.HttpClient client = java.net.http.HttpClient.newBuilder().connectTimeout(java.time.Duration.ofSeconds(10)).build();
+        int interval = Math.max(2, cfg().getInt("remote.interval-seconds", 4));
+        Thread t = new Thread(() -> {
+            long sleep = interval * 1000L;
+            while (remoteRunning) {
+                try {
+                    StringBuilder body = new StringBuilder("{\"snapshot\":").append(overview()).append(",\"results\":[");
+                    List<String> res = new ArrayList<>(pendingResults);
+                    pendingResults.removeAll(res);
+                    body.append(String.join(",", res)).append("]}");
+                    var req = java.net.http.HttpRequest.newBuilder(java.net.URI.create(base + "/api/proxy/sync"))
+                            .timeout(java.time.Duration.ofSeconds(20))
+                            .header("Content-Type", "application/json").header("X-Proxy-Key", key)
+                            .POST(java.net.http.HttpRequest.BodyPublishers.ofString(body.toString(), StandardCharsets.UTF_8)).build();
+                    var resp = client.send(req, java.net.http.HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8));
+                    if (resp.statusCode() == 401) {
+                        if (!remoteWarned) plugin.getLogger().warning("Web-Dashboard (extern): Schlüssel falsch – webpanel.remote.key muss dem PROXY_KEY bei Render entsprechen.");
+                        remoteWarned = true;
+                        pendingResults.addAll(0, res);
+                        Thread.sleep(30_000L);
+                        continue;
+                    }
+                    if (resp.statusCode() != 200) {
+                        pendingResults.addAll(0, res);
+                        Thread.sleep(10_000L);
+                        continue;
+                    }
+                    if (remoteWarned || sleep > interval * 1000L) plugin.getLogger().info("Web-Dashboard (extern): verbunden mit " + base);
+                    remoteWarned = false;
+                    var json = com.google.gson.JsonParser.parseString(resp.body()).getAsJsonObject();
+                    boolean any = false;
+                    for (var el : json.getAsJsonArray("actions")) {
+                        var a = el.getAsJsonObject();
+                        Map<String, String> form = new java.util.HashMap<>();
+                        form.put("action", str(a, "action"));
+                        form.put("player", str(a, "player"));
+                        form.put("args", str(a, "args"));
+                        form.put("id", str(a, "id_ref"));
+                        form.put("text", str(a, "text"));
+                        String account = str(a, "account");
+                        if (account.isBlank() || account.length() > 16) account = "Web";
+                        String result = action(account, form);
+                        cachedAt = 0;
+                        // {"ok":..,"output":[..]} → mit ID für das Dashboard
+                        pendingResults.add("{\"id\":" + q(str(a, "id")) + "," + result.substring(1));
+                        any = true;
+                    }
+                    // nach Aktionen sofort zurückmelden, sonst normaler Takt
+                    sleep = interval * 1000L;
+                    if (!any) Thread.sleep(sleep);
+                } catch (InterruptedException e) {
+                    return;
+                } catch (Exception e) {
+                    if (!remoteWarned) plugin.getLogger().warning("Web-Dashboard (extern) nicht erreichbar: " + e.getMessage() + " – versuche es weiter.");
+                    remoteWarned = true;
+                    sleep = Math.min(60_000L, sleep * 2);
+                    try {
+                        Thread.sleep(sleep);
+                    } catch (InterruptedException ie) {
+                        return;
+                    }
+                }
+            }
+        }, "BungeeSystem-Dashboard");
+        t.setDaemon(true);
+        t.start();
+        plugin.getLogger().info("Web-Dashboard (extern): melde mich alle " + interval + " s bei " + base);
+    }
+
+    private static String str(com.google.gson.JsonObject o, String k) {
+        var e = o.get(k);
+        return e == null || e.isJsonNull() ? "" : e.getAsString();
     }
 
     private void sample() {
