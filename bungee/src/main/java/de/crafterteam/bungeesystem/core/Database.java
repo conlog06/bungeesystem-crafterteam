@@ -195,6 +195,8 @@ public final class Database {
             }
             addColumn(con, "bs_bans", "ip", "varchar(45) not null default ''");
             addColumn(con, "bs_players", "language", "varchar(8) not null default ''");
+            addColumn(con, "bs_players", "discord_id", "varchar(24) not null default ''");
+            addColumn(con, "bs_players", "discord_groups", "varchar(255) not null default ''");
             addColumn(con, "bs_bans", "reason_id", "varchar(32) not null default ''");
             addColumn(con, "bs_bans", "server", "varchar(64) not null default ''");
             addColumn(con, "bs_bans", "unbanned_at", "bigint not null default 0");

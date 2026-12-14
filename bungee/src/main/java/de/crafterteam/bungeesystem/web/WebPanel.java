@@ -117,7 +117,15 @@ public final class WebPanel {
                     StringBuilder body = new StringBuilder("{\"snapshot\":").append(overview()).append(",\"results\":[");
                     List<String> res = new ArrayList<>(pendingResults);
                     pendingResults.removeAll(res);
-                    body.append(String.join(",", res)).append("]}");
+                    body.append(String.join(",", res)).append("],\"links\":[");
+                    if (plugin.discordLink() != null) {
+                        int li = 0;
+                        for (var l : plugin.discordLink().pending()) {
+                            if (li++ > 0) body.append(',');
+                            body.append("{\"code\":").append(q(l.code())).append(",\"name\":").append(q(l.name())).append('}');
+                        }
+                    }
+                    body.append("]}");
                     var req = java.net.http.HttpRequest.newBuilder(java.net.URI.create(base + "/api/proxy/sync"))
                             .timeout(java.time.Duration.ofSeconds(20))
                             .header("Content-Type", "application/json").header("X-Proxy-Key", key)
@@ -299,7 +307,7 @@ public final class WebPanel {
                 Thread.sleep(300);
                 return result(true, sender.output.isEmpty() ? List.of("Ausgeführt: /" + line) : sender.output);
             }
-            int id = Integer.parseInt(f.getOrDefault("id", "0"));
+            int id = type.startsWith("link") || type.equals("unlink") ? 0 : Integer.parseInt(f.getOrDefault("id", "0"));
             switch (type) {
                 case "ticket-reply" -> {
                     String text = f.getOrDefault("text", "").trim();
@@ -311,6 +319,20 @@ public final class WebPanel {
                     if (plugin.tickets() == null) return result(false, List.of("Ticket-Modul aus"));
                     plugin.tickets().webClose(id, account);
                     return result(true, List.of("Ticket #" + id + " geschlossen"));
+                }
+                case "link-confirm", "link-info", "unlink" -> {
+                    var dl = plugin.discordLink();
+                    if (dl == null) return result(false, List.of("Modul discordlink ist aus"));
+                    String discordId = f.getOrDefault("text", "");
+                    try {
+                        if (type.equals("unlink")) {
+                            dl.unlink(discordId);
+                            return result(true, List.of("ok"));
+                        }
+                        return result(true, type.equals("link-confirm") ? dl.confirm(f.getOrDefault("id", ""), discordId) : dl.info(discordId));
+                    } catch (IllegalStateException e) {
+                        return result(false, List.of(e.getMessage()));
+                    }
                 }
                 case "report-close" -> {
                     int n = plugin.db().submit(con -> de.crafterteam.bungeesystem.core.Database.exec(con,

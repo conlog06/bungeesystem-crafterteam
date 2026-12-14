@@ -93,6 +93,7 @@ public final class BungeeSystem extends Plugin {
         DEFAULT_COMMANDS.put("bugreport", List.of("bugreport", "bug"));
         DEFAULT_COMMANDS.put("ticket", List.of("ticket", "tickets"));
         DEFAULT_COMMANDS.put("2fa", List.of("2fa", "login"));
+        DEFAULT_COMMANDS.put("discordlink", List.of("link", "verify", "verknuepfen"));
         DEFAULT_COMMANDS.put("store", List.of("store", "shop", "buy"));
         DEFAULT_COMMANDS.put("language", List.of("language", "sprache", "lang"));
         DEFAULT_COMMANDS.put("rejoin", List.of("rejoin", "zurück", "zurueck"));
@@ -134,6 +135,7 @@ public final class BungeeSystem extends Plugin {
     private NetworkModule network;
     private PollModule poll;
     private DiscordModule discord;
+    private de.crafterteam.bungeesystem.external.DiscordLinkModule discordLink;
     private TeamSpeakModule teamspeak;
     private de.crafterteam.bungeesystem.team.TicketModule tickets;
     private de.crafterteam.bungeesystem.team.TwoFactorModule twoFactor;
@@ -274,6 +276,11 @@ public final class BungeeSystem extends Plugin {
         load("coins", () -> CommunityTools.registerCoins(this));
         load("rankinfo", () -> CommunityTools.registerRankInfo(this));
         // ---- Extern
+        load("discordlink", () -> {
+            discordLink = new de.crafterteam.bungeesystem.external.DiscordLinkModule(this);
+            getProxy().getPluginManager().registerListener(this, discordLink);
+            discordLink.register();
+        });
         load("discord", () -> {
             discord = new DiscordModule(this);
             discord.start();
@@ -381,7 +388,7 @@ public final class BungeeSystem extends Plugin {
     public static final List<String> MODULES = List.of("punish", "report", "notify", "friends", "party", "clan", "onlinetime", "chat", "cmdblock",
             "teamchat", "adminchat", "teamonline", "jointo", "whereis", "staffstats", "warn", "exemption", "support", "bugreport", "tickets",
             "maintenance", "motd", "hub", "servers", "broadcast", "autobroadcast", "help", "links", "ping", "online", "whereami", "debug",
-            "poll", "joinme", "advert", "coins", "rankinfo", "discord", "teamspeak", "webpanel", "routing", "twofactor", "store", "language", "worldevolution");
+            "poll", "joinme", "advert", "coins", "rankinfo", "discord", "teamspeak", "webpanel", "routing", "twofactor", "store", "language", "discordlink", "worldevolution");
 
     private void load(String module, Runnable init) {
         if (!module(module)) return;
@@ -556,6 +563,10 @@ public final class BungeeSystem extends Plugin {
 
     public de.crafterteam.bungeesystem.web.WebPanel webPanel() {
         return webPanel;
+    }
+
+    public de.crafterteam.bungeesystem.external.DiscordLinkModule discordLink() {
+        return discordLink;
     }
 
     public DiscordModule discord() {

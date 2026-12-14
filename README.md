@@ -11,6 +11,9 @@ Arbeitet mit derselben MySQL-Datenbank wie das [LobbySystem](https://github.com/
 | `BungeeSystem-x.jar` | `plugins/` des **BungeeCord-Proxys** |
 | `BungeeSystemAddon-x.jar` | `plugins/` jedes **Paper-Servers**, auf dem die GUIs (Reports, Strafen) gehen sollen |
 
+## Neu in 1.9.0
+- **Discord-Verknüpfung** für den CrafterTeam-Bot (`conlog06/discordbot-ct`): ingame `/link` → Code → in Discord `/verify <Code>`. Die LuckPerms-Gruppen aus `discordlink.groups` werden gemeldet, der Bot vergibt passende Rollen. Bot-Befehle (Ban, Mute, Kick …) laufen über das externe Dashboard
+
 ## Neu in 1.8.1
 - **Externes Dashboard (Render):** Repo `conlog06/dashboard-ct` auf Render deployen, dann `webpanel.remote` in der config.yml ausfüllen – der Proxy meldet sich selbst dort (nur ausgehend, kein offener Port, Datenbank bleibt privat). Team-Login mit Name + Passwort, HTTPS, alle Aktionen wie im lokalen Dashboard
 

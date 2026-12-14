@@ -23,6 +23,7 @@ prefix:
   twofactor: '&#ff8c00&l2FA &8» &7'
   store: '&#ffd200&lSHOP &8» &7'
   language: '&#00d2ff&lSPRACHE &8» &7'
+  discordlink: '&#5865F2&lDISCORD &8» &7'
   maintenance: '&#f7971e&lWARTUNG &8» &7'
   motd: '&#3a7bd5&lMOTD &8» &7'
   hub: '&#00d2ff&lLOBBY &8» &7'
@@ -594,6 +595,12 @@ twofactor:
   ok: '{prefix}&aLogin bestätigt. Willkommen zurück!'
   enabled: '{prefix}&a2-Faktor-Schutz aktiviert! &7Ab jetzt brauchst du bei neuer IP einen Code.'
   reset: '{prefix}&72FA von &e{player} &7zurückgesetzt – Einrichtung beim nächsten Login.'
+discordlink:
+  code:
+    - '{prefix}&7Dein Code: &e&l{code} [&8[&bKopieren&8]](copy:{code}|&7In die Zwischenablage)'
+    - '{prefix}&7Gib in unserem Discord &f/verify {code} &7ein &8(&710 Minuten gültig&8) &8┃ &b{invite}'
+  linked: '{prefix}&aDein Discord-Account ist jetzt verknüpft!'
+  unlinked: '{prefix}&7Discord-Verknüpfung entfernt.'
 store:
   link: '{prefix}&7Unterstütze den Server: [&e&n{url}](url:{url}|&7Shop öffnen)'
   usage: '{prefix}&7/{cmd} coins <Spieler> <Anzahl> &8┃ &7rank <Spieler> <Rang> [Tage] &8┃ &7announce <Spieler> <Produkt>'

@@ -33,6 +33,7 @@ modules:
   twofactor: true           # Team-2FA: wer bungeesystem.2fa.required hat, muss beim Login einen Code eingeben
   store: true               # /store + Befehle für Tebex (Coins/Ränge nach Kauf)
   language: true            # Deutsch/Englisch je nach Client-Sprache, /language
+  discordlink: true         # /link → Code für den CrafterTeam-Discord-Bot (/verify), Rang-Rollen
   # Social
   friends: true
   party: true
@@ -120,6 +121,7 @@ commands:
   rejoin: [rejoin, zurück, zurueck]
   serverstatus: [serverstatus, servers]
   2fa: [2fa, login]
+  discordlink: [link, verify, verknuepfen]
   store: [store, shop, buy]
   language: [language, sprache, lang]
   maintenance: [maintenance, wartung]
@@ -313,6 +315,11 @@ twofactor:
   issuer: CrafterTeam
   trust-days: 7             # gleiche IP innerhalb von X Tagen = kein Code nötig (0 = immer Code)
   timeout-seconds: 180      # so lange hat man Zeit für den Code, dann Kick
+
+# Discord-Verknüpfung (CrafterTeam-Bot über das externe Dashboard): diese LuckPerms-Gruppen werden an den Bot gemeldet
+discordlink:
+  invite: 'discord.gg/crafterteam'
+  groups: [owner, leitung, admin, developer, srmod, moderator, supporter, builder, content, youtuber, legende, elite, premiumplus, premium, vip]
 
 # Shop (z. B. Tebex). Befehle im Tebex-Paket (Proxy/BungeeCord-Server):
 #   store coins {username} 10000
