@@ -176,7 +176,8 @@ punish:
 # ─── Report ─────────────────────────────────────────────────────────
 report:
   cooldown-seconds: 60
-  only-online: true
+  # Auch Spieler melden, die gerade offline sind (müssen schon mal online gewesen sein)
+  allow-offline: true
   # true = Spieler dürfen auch eigene Gründe schreiben
   custom-reasons: false
   reasons: [Hacking, Beleidigung, Spam, Werbung, Teaming, Bugusing, Skin, Name, Sonstiges]

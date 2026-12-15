@@ -66,7 +66,8 @@ public final class ReportManager {
             reason = reasonInput.length() > 100 ? reasonInput.substring(0, 100) : reasonInput;
         }
         ProxiedPlayer target = ProxyServer.getInstance().getPlayer(targetName);
-        if (target == null && cfg().getBoolean("only-online", true)) {
+        // Offline-Spieler dürfen gemeldet werden (Spieler muss schon mal auf dem Netzwerk gewesen sein)
+        if (target == null && !cfg().getBoolean("allow-offline", true)) {
             m().send(reporter, "general.player-offline", "player", targetName);
             return;
         }
@@ -75,8 +76,7 @@ public final class ReportManager {
             return;
         }
         String finalReason = reason;
-        String server = target != null && target.getServer() != null ? target.getServer().getInfo().getName()
-                : reporter.getServer() != null ? reporter.getServer().getInfo().getName() : "";
+        String server = target != null && target.getServer() != null ? target.getServer().getInfo().getName() : "offline";
         cooldown.put(reporter.getUniqueId(), System.currentTimeMillis());
         plugin.players().lookup(targetName).thenAccept(opt -> {
             if (opt.isEmpty()) {
