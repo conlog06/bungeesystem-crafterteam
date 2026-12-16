@@ -1,0 +1,28 @@
+name: Smoke-Test (echter Proxy)
+
+on:
+  push:
+    branches: [ 'claude/**' ]
+  workflow_dispatch:
+
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    services:
+      mysql:
+        image: mysql:8
+        env:
+          MYSQL_ROOT_PASSWORD: smoke
+          MYSQL_DATABASE: lobby
+        ports: [ '3306:3306' ]
+        options: --health-cmd="mysqladmin ping -psmoke" --health-interval=5s --health-timeout=5s --health-retries=20
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+      - run: mvn -B -ntp -q package
+      - name: BungeeCord starten & Log prüfen
+        run: bash .github/smoke/run.sh
