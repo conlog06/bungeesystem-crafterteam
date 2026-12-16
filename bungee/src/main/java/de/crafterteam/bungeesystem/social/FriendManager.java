@@ -313,7 +313,7 @@ public final class FriendManager {
         }
         var mute = plugin.punish().mute(from.getUniqueId());
         if (mute != null) {
-            Messages.sendRaw(from, plugin.punish().muteMessage(mute));
+            Messages.sendRaw(from, plugin.punish().muteMessage(from, mute));
             return;
         }
         boolean bypass = from.hasPermission("bungeesystem.msg.bypass");

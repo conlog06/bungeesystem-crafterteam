@@ -106,7 +106,7 @@ public final class ChatModule implements Listener {
         PunishManager.Punishment mute = plugin.punish().mute(p.getUniqueId());
         if (mute != null) {
             e.setCancelled(true);
-            Messages.sendRaw(p, plugin.punish().muteMessage(mute));
+            Messages.sendRaw(p, plugin.punish().muteMessage(p, mute));
             return;
         }
         if (!cfg().getBoolean("enabled", true) || !plugin.moduleActive("chat")) return;
@@ -344,7 +344,7 @@ public final class ChatModule implements Listener {
         PunishManager.Punishment mute = plugin.punish().mute(p.getUniqueId());
         if (mute != null && plugin.config().getStringList("punish.mute-blocked-commands").contains(stripNamespace(label))) {
             e.setCancelled(true);
-            Messages.sendRaw(p, plugin.punish().muteMessage(mute));
+            Messages.sendRaw(p, plugin.punish().muteMessage(p, mute));
             return;
         }
         Configuration cb = plugin.config().getSection("cmdblock");

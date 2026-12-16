@@ -299,13 +299,13 @@ public final class PunishManager {
                 }
             }
             plugin.notifier().notify("ban", p.permanent() ? "ban.notify" : "ban.notify-temp", ph);
-            if (cfg().getBoolean("broadcast", false)) broadcast(plugin.messages().raw("ban.broadcast", ph));
+            if (cfg().getBoolean("broadcast", false)) plugin.messages().broadcast(null, "ban.broadcast", ph);
         } else {
             mutes.put(p.uuid(), p);
             ProxiedPlayer online = ProxyServer.getInstance().getPlayer(p.uuid());
             if (online != null) plugin.messages().send(online, "mute.muted", ph);
             plugin.notifier().notify("mute", "mute.notify", ph);
-            if (cfg().getBoolean("broadcast", false)) broadcast(plugin.messages().raw("mute.broadcast", ph));
+            if (cfg().getBoolean("broadcast", false)) plugin.messages().broadcast(null, "mute.broadcast", ph);
         }
     }
 
@@ -314,7 +314,12 @@ public final class PunishManager {
     }
 
     public String screen(Punishment p) {
-        return plugin.messages().legacy(p.permanent() ? "ban.screen" : "ban.screen-temp",
+        return screen(p, plugin.messages().language(p.uuid()));
+    }
+
+    /** Ban-Bildschirm in einer Sprache (beim Login: gewählte bzw. zuletzt erkannte Sprache des Spielers) */
+    public String screen(Punishment p, String language) {
+        return plugin.messages().legacyIn(language, p.permanent() ? "ban.screen" : "ban.screen-temp",
                 "staff", p.staff(), "reason", p.reason(), "until", p.untilText(), "remaining", p.remaining(), "id", "#" + p.id(),
                 "date", Time.date(p.created()));
     }
@@ -372,6 +377,11 @@ public final class PunishManager {
     /** Für Chat-Hinweis bei Mute. */
     public String muteMessage(Punishment p) {
         return plugin.messages().raw("mute.blocked", "reason", p.reason(), "remaining", p.remaining(), "until", p.untilText(), "staff", p.staff());
+    }
+
+    /** Mute-Hinweis in der Sprache des Spielers */
+    public String muteMessage(net.md_5.bungee.api.CommandSender to, Punishment p) {
+        return plugin.messages().raw(to, "mute.blocked", "reason", p.reason(), "remaining", p.remaining(), "until", p.untilText(), "staff", p.staff());
     }
 
     public static String strip(String s) {

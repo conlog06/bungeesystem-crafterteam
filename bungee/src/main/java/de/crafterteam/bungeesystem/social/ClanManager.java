@@ -192,10 +192,9 @@ public final class ClanManager {
 
     private void broadcast(Clan clan, String key, String... ph) {
         if (clan == null) return;
-        String text = m().raw(key, ph);
         for (UUID u : clan.roles().keySet()) {
             ProxiedPlayer p = ProxyServer.getInstance().getPlayer(u);
-            if (p != null) Messages.sendRaw(p, text);
+            if (p != null) Messages.sendRaw(p, m().raw(p, key, ph));
         }
     }
 
@@ -456,7 +455,7 @@ public final class ClanManager {
     public void chat(ProxiedPlayer p, String message) {
         var mute = plugin.punish().mute(p.getUniqueId());
         if (mute != null) {
-            Messages.sendRaw(p, plugin.punish().muteMessage(mute));
+            Messages.sendRaw(p, plugin.punish().muteMessage(p, mute));
             return;
         }
         String clean = plugin.chat() != null ? plugin.chat().filterPrivate(p, message) : message;

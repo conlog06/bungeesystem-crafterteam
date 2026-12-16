@@ -332,11 +332,14 @@ store:
   rank-command: 'lpb user {player} parent add {rank}'
   rank-command-temp: 'lpb user {player} parent addtemp {rank} {days}d'
 
-# Sprache: Spieler mit nicht-deutscher Client-Sprache bekommen messages_en.yml (fehlende Texte → Deutsch). /language de|en|auto
+# Sprache: Deutsch (messages.yml), Englisch, Italienisch, Chinesisch (messages_en/it/zh.yml).
+# Automatisch nach Client-Sprache, Spieler können mit /language de|en|it|zh|auto wählen (gilt auch auf Lobby & Spielservern).
+# Fehlende Texte: Sprache → Englisch → Deutsch.
 language:
   enabled: true
   auto-detect: true
-  default: de
+  default: de               # wenn die Client-Sprache noch unbekannt ist
+  fallback: en              # für Client-Sprachen ohne Übersetzung (z. B. Französisch)
   german-locales: [de]
 
 # ═══════════════════════════════════════════════════════════════════

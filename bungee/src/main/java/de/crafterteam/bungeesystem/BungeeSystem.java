@@ -117,7 +117,8 @@ public final class BungeeSystem extends Plugin {
         DEFAULT_COMMANDS.put("admin", List.of("bungeesystem", "bsys"));
     }
 
-    private YamlFile configFile, messagesFile, messagesEnFile;
+    private YamlFile configFile, messagesFile;
+    private final java.util.Map<String, YamlFile> translationFiles = new java.util.LinkedHashMap<>();
     private Messages messages;
     private Database db;
     private PlayerManager players;
@@ -151,7 +152,7 @@ public final class BungeeSystem extends Plugin {
     public void onEnable() {
         configFile = new YamlFile(this, "config.yml");
         messagesFile = new YamlFile(this, "messages.yml");
-        messagesEnFile = new YamlFile(this, "messages_en.yml");
+        for (String code : List.of("en", "it", "zh")) translationFiles.put(code, new YamlFile(this, "messages_" + code + ".yml"));
         // LuckPerms-Vorlage für /bungeesystem lpsetup bereitlegen
         try {
             java.io.File lp = new java.io.File(getDataFolder(), "luckperms-vorlage.txt");
@@ -165,8 +166,8 @@ public final class BungeeSystem extends Plugin {
         }
         configFile.load();
         messagesFile.load();
-        messagesEnFile.load();
-        messages = new Messages(messagesFile, messagesEnFile, this);
+        translationFiles.values().forEach(YamlFile::load);
+        messages = new Messages(messagesFile, translationFiles, this);
 
         db = new Database(this, config().getSection("mysql"));
         try {
@@ -177,6 +178,7 @@ public final class BungeeSystem extends Plugin {
             return;
         }
         getLogger().info("MySQL verbunden.");
+        messages.loadAll();
 
         players = new PlayerManager(this);
         bridge = new Bridge(this);
@@ -378,7 +380,7 @@ public final class BungeeSystem extends Plugin {
     public void reload() {
         configFile.load();
         messagesFile.load();
-        messagesEnFile.load();
+        translationFiles.values().forEach(YamlFile::load);
         if (punish != null) punish.loadReasons();
     }
 

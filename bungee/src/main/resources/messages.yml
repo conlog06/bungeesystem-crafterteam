@@ -610,7 +610,7 @@ store:
   rank-received: '{prefix}&aDanke für deinen Kauf! &7Rang &e{rank} &7({days}) ist aktiv.'
   announce: '{prefix}&e{player} &7hat &6{product} &7gekauft – danke! &8[&e/store&8]'
 language:
-  usage: '{prefix}&7Sprache: &e{current} &8┃ &7/{cmd} <de|en|auto>'
+  usage: '{prefix}&7Sprache: &e{current} &8┃ &7/{cmd} <{languages}|auto>'
   changed: '{prefix}&7Sprache: &e{language}'
 routing:
   moved: '{prefix}&7Du wurdest von &e{server} &7in die Lobby geschickt&8: &f{reason}'

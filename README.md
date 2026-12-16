@@ -11,6 +11,12 @@ Arbeitet mit derselben MySQL-Datenbank wie das [LobbySystem](https://github.com/
 | `BungeeSystem-x.jar` | `plugins/` des **BungeeCord-Proxys** |
 | `BungeeSystemAddon-x.jar` | `plugins/` jedes **Paper-Servers**, auf dem die GUIs (Reports, Strafen) gehen sollen |
 
+## Neu in 1.10.0 – Sprachen
+- **Italienisch & Chinesisch** neben Deutsch und Englisch (`messages_it.yml`, `messages_zh.yml`), Englisch jetzt vollständig
+- **Sprache stabiler:** gewählte Sprache (`/language de|en|it|zh|auto`) gilt jetzt netzwerkweit (wird an Lobby & Spielserver gemeldet), Client-Sprache wird erkannt und gemerkt – auch direkt nach dem Login, bevor der Client seine Sprache meldet
+- **Jeder in seiner Sprache:** Team-Meldungen, Party-/Clan-Nachrichten, Broadcasts, Umfragen, JoinMe, Mute-Hinweise und der **Ban-Bildschirm** beim Login
+- Fehlende Übersetzungen: Sprache → Englisch → Deutsch; nicht unterstützte Client-Sprachen bekommen Englisch (`language.fallback`)
+
 ## Neu in 1.9.0
 - **Discord-Verknüpfung** für den CrafterTeam-Bot (`conlog06/discordbot-ct`): ingame `/link` → Code → in Discord `/verify <Code>`. Die LuckPerms-Gruppen aus `discordlink.groups` werden gemeldet, der Bot vergibt passende Rollen. Bot-Befehle (Ban, Mute, Kick …) laufen über das externe Dashboard
 

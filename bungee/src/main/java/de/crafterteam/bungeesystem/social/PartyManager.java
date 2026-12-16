@@ -80,10 +80,9 @@ public final class PartyManager {
 
     private void broadcast(Party party, String key, String... ph) {
         if (party == null) return;
-        String text = m().raw(key, ph);
         for (UUID u : party.members()) {
             ProxiedPlayer p = ProxyServer.getInstance().getPlayer(u);
-            if (p != null) Messages.sendRaw(p, text);
+            if (p != null) Messages.sendRaw(p, m().raw(p, key, ph));
         }
     }
 
@@ -299,7 +298,7 @@ public final class PartyManager {
     public void chat(ProxiedPlayer p, String message) {
         var mute = plugin.punish().mute(p.getUniqueId());
         if (mute != null) {
-            Messages.sendRaw(p, plugin.punish().muteMessage(mute));
+            Messages.sendRaw(p, plugin.punish().muteMessage(p, mute));
             return;
         }
         String clean = plugin.chat() != null ? plugin.chat().filterPrivate(p, message) : message;

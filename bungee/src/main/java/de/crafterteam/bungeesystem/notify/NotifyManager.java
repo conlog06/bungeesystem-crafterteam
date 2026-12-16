@@ -32,9 +32,8 @@ public final class NotifyManager {
     /** Nachricht aus messages.yml an alle Empfänger dieses Typs. */
     public void notify(String type, String key, String... ph) {
         String text = plugin.messages().raw(key, ph);
-        for (ProxiedPlayer p : ProxyServer.getInstance().getPlayers()) {
-            if (receives(p, type)) Messages.sendRaw(p, text);
-        }
+        // jeder Empfänger in seiner Sprache
+        plugin.messages().broadcast(p -> receives(p, type), key, ph);
         plugin.getLogger().info("[Notify/" + type + "] " + Text.strip(text.replace("\n", " ")));
         if (plugin.discord() != null) plugin.discord().onNotify(type, Text.strip(text).replace("\u200b", ""));
     }

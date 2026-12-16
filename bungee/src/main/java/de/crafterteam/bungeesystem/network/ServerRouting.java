@@ -131,10 +131,7 @@ public final class ServerRouting implements Listener {
 
     private void statusChanged(ServerInfo s, boolean up) {
         if (cfg().getBoolean("notify-team", true)) {
-            String text = m().raw(up ? "routing.team-online" : "routing.team-offline", "server", s.getName());
-            for (ProxiedPlayer p : ProxyServer.getInstance().getPlayers()) {
-                if (p.hasPermission("bungeesystem.serverstatus")) Messages.sendRaw(p, text);
-            }
+            m().broadcast(p -> p.hasPermission("bungeesystem.serverstatus"), up ? "routing.team-online" : "routing.team-offline", "server", s.getName());
             if (plugin.discord() != null) plugin.discord().onNotify("server", "Server " + s.getName() + (up ? " ist wieder online." : " ist offline!"));
         }
         if (!up) return;

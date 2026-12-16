@@ -16,20 +16,32 @@ import java.util.List;
  */
 public final class Messages {
 
-    private final YamlFile file;
-    /** Englische Texte (messages_en.yml) – fehlende Schlüssel fallen auf Deutsch zurück */
-    private final YamlFile en;
-    private final de.crafterteam.bungeesystem.BungeeSystem plugin;
-    /** gewählte Sprache pro Spieler: "de", "en" oder fehlt = automatisch (Client-Sprache) */
-    private final java.util.Map<java.util.UUID, String> chosen = new java.util.concurrent.ConcurrentHashMap<>();
+    /** Unterstützte Sprachen (Code → Anzeigename). "de" ist die Hauptsprache (messages.yml). */
+    public static final java.util.Map<String, String> LANGUAGES = new java.util.LinkedHashMap<>();
 
-    public Messages(YamlFile file) {
-        this(file, null, null);
+    static {
+        LANGUAGES.put("de", "Deutsch");
+        LANGUAGES.put("en", "English");
+        LANGUAGES.put("it", "Italiano");
+        LANGUAGES.put("zh", "中文");
     }
 
-    public Messages(YamlFile file, YamlFile en, de.crafterteam.bungeesystem.BungeeSystem plugin) {
+    private final YamlFile file;
+    /** Übersetzungen (messages_en.yml, messages_it.yml, messages_zh.yml). Fehlende Schlüssel → Englisch → Deutsch */
+    private final java.util.Map<String, YamlFile> translations;
+    private final de.crafterteam.bungeesystem.BungeeSystem plugin;
+    /** gewählte Sprache pro Spieler (bleibt auch nach dem Verlassen für Kick-/Ban-Bildschirme) */
+    private final java.util.Map<java.util.UUID, String> chosen = new java.util.concurrent.ConcurrentHashMap<>();
+    /** zuletzt erkannte Client-Sprache pro Spieler (für Ban-Bildschirme beim nächsten Login) */
+    private final java.util.Map<java.util.UUID, String> detected = new java.util.concurrent.ConcurrentHashMap<>();
+
+    public Messages(YamlFile file) {
+        this(file, java.util.Map.of(), null);
+    }
+
+    public Messages(YamlFile file, java.util.Map<String, YamlFile> translations, de.crafterteam.bungeesystem.BungeeSystem plugin) {
         this.file = file;
-        this.en = en;
+        this.translations = translations;
         this.plugin = plugin;
     }
 
@@ -37,19 +49,72 @@ public final class Messages {
         return file.get();
     }
 
-    /** Englisch für diesen Empfänger? (Konsole & unbekannt = Deutsch) */
-    public boolean english(CommandSender to) {
-        if (en == null || plugin == null || !(to instanceof ProxiedPlayer p)) return false;
-        Configuration lang = plugin.config().getSection("language");
-        if (!lang.getBoolean("enabled", true)) return false;
+    private Configuration lang() {
+        return plugin == null ? null : plugin.config().getSection("language");
+    }
+
+    /** Sprachcode aus einer Locale (zh_CN, zh_TW → zh; it_IT → it; nicht unterstützt → Standard) */
+    public String fromLocale(java.util.Locale l) {
+        if (l == null) return null;
+        String code = l.getLanguage().toLowerCase(java.util.Locale.ROOT);
+        if (lang() != null && lang().getStringList("german-locales").contains(code)) return "de";
+        if (LANGUAGES.containsKey(code) && (code.equals("de") || translations.containsKey(code))) return code;
+        return lang() == null ? "de" : lang().getString("fallback", "en");
+    }
+
+    /** Sprache für diesen Empfänger: gewählt (/language) → Client-Sprache → Standard. Konsole = Deutsch. */
+    public String language(CommandSender to) {
+        if (plugin == null || !(to instanceof ProxiedPlayer p)) return "de";
+        if (!lang().getBoolean("enabled", true)) return "de";
         String c = chosen.get(p.getUniqueId());
-        if ("de".equals(c)) return false;
-        if ("en".equals(c)) return true;
-        if (!lang.getBoolean("auto-detect", true)) return "en".equalsIgnoreCase(lang.getString("default", "de"));
-        java.util.Locale l = p.getLocale();
-        if (l == null) return "en".equalsIgnoreCase(lang.getString("default", "de"));
-        return !lang.getStringList("german-locales").contains(l.getLanguage().toLowerCase(java.util.Locale.ROOT))
-                && !l.getLanguage().equalsIgnoreCase("de");
+        if (c != null && (c.equals("de") || translations.containsKey(c))) return c;
+        if (lang().getBoolean("auto-detect", true)) {
+            String d = fromLocale(p.getLocale());
+            if (d != null) {
+                if (!d.equals(detected.get(p.getUniqueId()))) rememberDetected(p.getUniqueId(), d);
+                return d;
+            }
+            // Client hat seine Sprache noch nicht gemeldet (direkt nach dem Login) → zuletzt erkannte
+            String last = detected.get(p.getUniqueId());
+            if (last != null) return last;
+        }
+        return lang().getString("default", "de");
+    }
+
+    /** Sprache für eine UUID ohne Verbindung (Ban-Bildschirm beim Login) */
+    public String language(java.util.UUID id) {
+        if (plugin == null || id == null || !lang().getBoolean("enabled", true)) return "de";
+        String c = chosen.get(id);
+        if (c != null) return c;
+        String d = detected.get(id);
+        return d != null ? d : lang().getString("default", "de");
+    }
+
+    /** Kompatibilität: true, wenn nicht Deutsch */
+    public boolean english(CommandSender to) {
+        return !language(to).equals("de");
+    }
+
+    private void rememberDetected(java.util.UUID id, String code) {
+        detected.put(id, code);
+        if (plugin.db() != null) plugin.db().run(con -> Database.exec(con, "update bs_players set client_language = ? where uuid = ?", code, id.toString()));
+    }
+
+    /** Beim Start: gewählte & erkannte Sprachen aller Spieler laden (klein, nur Einträge mit Sprache) */
+    public void loadAll() {
+        if (plugin == null || plugin.db() == null) return;
+        plugin.db().submit(con -> {
+            try (java.sql.PreparedStatement ps = con.prepareStatement("select uuid, language, client_language from bs_players where language <> '' or client_language <> ''");
+                 java.sql.ResultSet rs = ps.executeQuery()) {
+                while (rs.next()) {
+                    java.util.UUID id = java.util.UUID.fromString(rs.getString(1));
+                    String l = rs.getString(2), d = rs.getString(3);
+                    if (l != null && LANGUAGES.containsKey(l)) chosen.put(id, l);
+                    if (d != null && LANGUAGES.containsKey(d)) detected.put(id, d);
+                }
+            }
+            return null;
+        });
     }
 
     public String prefix(String module) {
@@ -64,17 +129,24 @@ public final class Messages {
 
     /** Roh-Text mit Platzhaltern (ohne Farbumwandlung), Deutsch. */
     public String raw(String key, String... ph) {
-        return raw(c(), key, ph);
+        return rawIn("de", key, ph);
     }
 
     /** Roh-Text in der Sprache des Empfängers. */
     public String raw(CommandSender to, String key, String... ph) {
-        return raw(english(to) ? en.get() : c(), key, ph);
+        return rawIn(language(to), key, ph);
     }
 
-    private String raw(Configuration cfg, String key, String... ph) {
-        Object o = cfg.get(key);
-        if (o == null && cfg != c()) {
+    /** Roh-Text in einer bestimmten Sprache – fehlt der Schlüssel: Englisch, dann Deutsch. */
+    public String rawIn(String language, String key, String... ph) {
+        Configuration cfg = c();
+        Object o = null;
+        if (!"de".equals(language)) {
+            YamlFile t = translations.get(language);
+            if (t != null && (o = t.get().get(key)) != null) cfg = t.get();
+            if (o == null && !"en".equals(language) && (t = translations.get("en")) != null && (o = t.get().get(key)) != null) cfg = t.get();
+        }
+        if (o == null) {
             o = c().get(key);
             cfg = c();
         }
@@ -85,6 +157,14 @@ public final class Messages {
         int dot = key.indexOf('.');
         s = s.replace("{prefix}", prefix(cfg, dot > 0 ? key.substring(0, dot) : "default"));
         return Text.replace(s, escapeUser(ph));
+    }
+
+    /** An mehrere Spieler senden – jeder in seiner Sprache. */
+    public void broadcast(java.util.function.Predicate<ProxiedPlayer> filter, String key, String... ph) {
+        if (!has(key)) return;
+        for (ProxiedPlayer p : net.md_5.bungee.api.ProxyServer.getInstance().getPlayers()) {
+            if (filter == null || filter.test(p)) sendRaw(p, raw(p, key, ph));
+        }
     }
 
     // ---------------------------------------------------------------- Sprache wählen
@@ -100,13 +180,14 @@ public final class Messages {
                 }
             }
         }).thenAccept(l -> {
-            if (l != null && (l.equals("de") || l.equals("en"))) chosen.put(id, l);
+            if (l != null && LANGUAGES.containsKey(l)) chosen.put(id, l);
             else chosen.remove(id);
+            if (plugin.bridge() != null) plugin.bridge().language(p);
         });
     }
 
+    /** Beim Verlassen: nichts löschen (Sprache wird für den Ban-Bildschirm gebraucht) */
     public void forget(java.util.UUID id) {
-        chosen.remove(id);
     }
 
     public void registerLanguageCommand(de.crafterteam.bungeesystem.BungeeSystem plugin) {
@@ -116,25 +197,39 @@ public final class Messages {
                 ProxiedPlayer p = player(s);
                 if (p == null) return;
                 String l = args.length == 0 ? "" : args[0].toLowerCase(java.util.Locale.ROOT);
-                if (l.startsWith("de")) l = "de";
-                else if (l.startsWith("en")) l = "en";
-                else if (l.equals("auto")) l = "";
-                else {
-                    Messages.this.send(p, "language.usage", "cmd", getName(), "current", english(p) ? "English" : "Deutsch");
+                String code = switch (l) {
+                    case "de", "deutsch", "german" -> "de";
+                    case "en", "english", "englisch" -> "en";
+                    case "it", "italiano", "italienisch", "italian" -> "it";
+                    case "zh", "cn", "chinese", "chinesisch", "中文" -> "zh";
+                    case "auto", "automatisch" -> "";
+                    default -> null;
+                };
+                if (code == null || !code.isEmpty() && !code.equals("de") && !translations.containsKey(code)) {
+                    Messages.this.send(p, "language.usage", "cmd", getName(), "current", LANGUAGES.get(language(p)),
+                            "languages", String.join(", ", available()));
                     return;
                 }
-                String value = l;
-                if (value.isEmpty()) chosen.remove(p.getUniqueId());
-                else chosen.put(p.getUniqueId(), value);
-                plugin.db().run(con -> de.crafterteam.bungeesystem.core.Database.exec(con, "update bs_players set language = ? where uuid = ?", value, p.getUniqueId().toString()));
-                Messages.this.send(p, "language.changed", "language", english(p) ? "English" : "Deutsch");
+                if (code.isEmpty()) chosen.remove(p.getUniqueId());
+                else chosen.put(p.getUniqueId(), code);
+                plugin.db().run(con -> Database.exec(con, "update bs_players set language = ? where uuid = ?", code, p.getUniqueId().toString()));
+                if (plugin.bridge() != null) plugin.bridge().language(p);
+                Messages.this.send(p, "language.changed", "language", LANGUAGES.get(language(p)) + (code.isEmpty() ? " (auto)" : ""));
             }
 
             @Override
             protected List<String> complete(CommandSender s, String[] args) {
-                return args.length == 1 ? filter(args[0], "de", "en", "auto") : List.of();
+                java.util.List<String> opts = new java.util.ArrayList<>(available());
+                opts.add("auto");
+                return args.length == 1 ? filter(args[0], opts.toArray(new String[0])) : List.of();
             }
         });
+    }
+
+    public java.util.List<String> available() {
+        java.util.List<String> out = new java.util.ArrayList<>();
+        for (String code : LANGUAGES.keySet()) if (code.equals("de") || translations.containsKey(code)) out.add(code);
+        return out;
     }
 
     /** Platzhalter mit Spieler-Text dürfen keine Farbcodes oder Klick-Buttons einschleusen. */
@@ -164,6 +259,11 @@ public final class Messages {
     /** Fertiger Text als Legacy-String (z. B. für Kick-Screens). */
     public String legacy(String key, String... ph) {
         return Text.color(raw(key, ph));
+    }
+
+    /** Fertiger Text in einer bestimmten Sprache (z. B. Ban-Bildschirm beim Login). */
+    public String legacyIn(String language, String key, String... ph) {
+        return Text.color(rawIn(language, key, ph));
     }
 
     public BaseComponent[] component(String key, String... ph) {

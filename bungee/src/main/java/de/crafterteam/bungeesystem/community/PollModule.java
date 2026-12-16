@@ -44,8 +44,7 @@ public final class PollModule {
     }
 
     private void broadcast(String key, String... ph) {
-        String text = m().raw(key, ph);
-        for (ProxiedPlayer p : ProxyServer.getInstance().getPlayers()) Messages.sendRaw(p, text);
+        m().broadcast(null, key, ph);
     }
 
     private synchronized void start(CommandSender s, int seconds, String q) {

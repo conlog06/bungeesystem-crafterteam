@@ -84,8 +84,7 @@ public final class StoreModule {
                         String product = String.join(" ", Arrays.copyOfRange(args, 2, args.length));
                         log(args[1], "purchase", product);
                         if (!cfg().getBoolean("announce", true)) return;
-                        String text = m().raw("store.announce", "player", args[1], "product", product, "url", cfg().getString("url", ""));
-                        for (ProxiedPlayer p : ProxyServer.getInstance().getPlayers()) Messages.sendRaw(p, text);
+                        m().broadcast(null, "store.announce", "player", args[1], "product", product, "url", cfg().getString("url", ""));
                         if (plugin.discord() != null) plugin.discord().onNotify("store", args[1] + " hat " + product + " gekauft – danke!");
                     }
                     default -> m().send(s, "store.usage", "cmd", getName());

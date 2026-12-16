@@ -36,7 +36,7 @@ public final class ConnectionListener implements Listener {
         PunishManager.Punishment ban = plugin.punish().banFor(uuid, ip);
         if (ban == null) return;
         e.setCancelled(true);
-        e.setCancelReason(TextComponent.fromLegacyText(plugin.punish().screen(ban)));
+        e.setCancelReason(TextComponent.fromLegacyText(plugin.punish().screen(ban, plugin.messages().language(uuid))));
         if (!ban.uuid().equals(uuid)) {
             plugin.notifier().notify("ban", "ban.notify-ip", "player", e.getConnection().getName(), "banned", ban.name(), "id", "#" + ban.id());
         }
@@ -56,6 +56,14 @@ public final class ConnectionListener implements Listener {
         }, 2, TimeUnit.SECONDS);
     }
 
+    /** Client meldet (neue) Sprache → merken & an den Server weitergeben */
+    @EventHandler
+    public void onSettings(net.md_5.bungee.api.event.SettingsChangedEvent e) {
+        ProxiedPlayer p = e.getPlayer();
+        plugin.messages().language(p); // erkennt & speichert die Client-Sprache
+        if (p.getServer() != null) plugin.bridge().language(p);
+    }
+
     @EventHandler
     public void onSwitch(ServerSwitchEvent e) {
         ProxiedPlayer p = e.getPlayer();
@@ -70,6 +78,7 @@ public final class ConnectionListener implements Listener {
         ProxyServer.getInstance().getScheduler().schedule(plugin, () -> {
             if (!p.isConnected() || p.getServer() == null || !p.getServer().getInfo().equals(server)) return;
             plugin.bridge().hello(p);
+            plugin.bridge().language(p);
             plugin.bridge().pack(p);
             PlayerManager.Session s = plugin.players().session(p.getUniqueId());
             if (s != null) plugin.bridge().onlineTime(p, s.onlineTime());

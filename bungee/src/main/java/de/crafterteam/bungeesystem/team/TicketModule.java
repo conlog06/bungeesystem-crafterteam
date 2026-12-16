@@ -74,10 +74,7 @@ public final class TicketModule {
     }
 
     private void notifyStaff(String key, String... ph) {
-        String text = m().raw(key, ph);
-        for (ProxiedPlayer x : ProxyServer.getInstance().getPlayers()) {
-            if (x.hasPermission("bungeesystem.ticket.manage") && plugin.notifier().receives(x, "report")) Messages.sendRaw(x, text);
-        }
+        m().broadcast(x -> x.hasPermission("bungeesystem.ticket.manage") && plugin.notifier().receives(x, "report"), key, ph);
     }
 
     /** Beim Join: beantwortete Tickets anzeigen bzw. Team an offene Tickets erinnern. */

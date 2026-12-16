@@ -184,6 +184,15 @@ public final class Bridge implements Listener {
         });
     }
 
+    /** LANG(uuid, code) – Sprache des Spielers (gewählt oder erkannt) an seinen Server, damit Lobby & Co. dieselbe nutzen. */
+    public void language(ProxiedPlayer p) {
+        String code = plugin.messages().language(p);
+        send(p, "LANG", out -> {
+            out.writeUTF(p.getUniqueId().toString());
+            out.writeUTF(code);
+        });
+    }
+
     public void onlineTime(ProxiedPlayer p, long ms) {
         send(p, "ONLINETIME", out -> {
             out.writeUTF(p.getUniqueId().toString());

@@ -88,21 +88,25 @@ public final class CommunityTools {
                 }
                 JOINME_COOLDOWN.put(p.getUniqueId(), System.currentTimeMillis());
                 JOINMES.put(p.getName().toLowerCase(), new JoinMe(p.getName(), server, System.currentTimeMillis() + c.getLong("valid-seconds", 300) * 1000L));
-                String text = m().raw("joinme.message", "player", p.getName(), "server", server, "cmd", getName());
+                String cmdName = getName();
                 head(plugin, p.getUniqueId(), c.getBoolean("head", true)).thenAccept(head -> {
-                    List<String> lines = new ArrayList<>(List.of(text.split("\n")));
-                    if (!head.isEmpty()) {
-                        // Kopf links neben den Text setzen
-                        List<String> merged = new ArrayList<>();
-                        for (int i = 0; i < Math.max(head.size(), lines.size()); i++) {
-                            String h = i < head.size() ? head.get(i) : "        ";
-                            merged.add(h + " " + (i < lines.size() ? lines.get(i) : ""));
-                        }
-                        lines = merged;
-                    }
-                    String all = String.join("\n", lines);
+                    java.util.Map<String, String> perLanguage = new java.util.HashMap<>();
                     for (ProxiedPlayer x : ProxyServer.getInstance().getPlayers()) {
                         if (x.getServer() != null && x.getServer().getInfo().getName().equals(server)) continue;
+                        // Text je Sprache nur einmal bauen
+                        String all = perLanguage.computeIfAbsent(m().language(x), l -> {
+                            List<String> lines = new ArrayList<>(List.of(m().rawIn(l, "joinme.message", "player", p.getName(), "server", server, "cmd", cmdName).split("\n")));
+                            if (!head.isEmpty()) {
+                                // Kopf links neben den Text setzen
+                                List<String> merged = new ArrayList<>();
+                                for (int i = 0; i < Math.max(head.size(), lines.size()); i++) {
+                                    String h = i < head.size() ? head.get(i) : "        ";
+                                    merged.add(h + " " + (i < lines.size() ? lines.get(i) : ""));
+                                }
+                                lines = merged;
+                            }
+                            return String.join("\n", lines);
+                        });
                         Messages.sendRaw(x, all);
                     }
                     m().send(p, "joinme.sent");
