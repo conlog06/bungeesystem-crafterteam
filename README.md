@@ -11,6 +11,9 @@ Arbeitet mit derselben MySQL-Datenbank wie das [LobbySystem](https://github.com/
 | `BungeeSystem-x.jar` | `plugins/` des **BungeeCord-Proxys** |
 | `BungeeSystemAddon-x.jar` | `plugins/` jedes **Paper-Servers**, auf dem die GUIs (Reports, Strafen) gehen sollen |
 
+## Neu in 1.10.1
+- **Alle Ränge an den Discord-Bot:** Das Dashboard bekommt alle LuckPerms-Gruppen (Gewicht, Anzeigename, Farben aus dem Prefix). Der Bot legt mit `/rollen-erstellen` für jeden Rang eine Rolle an und vergibt sie bei `/verify` (`discordlink.all-groups: true`)
+
 ## Neu in 1.10.0 – Sprachen
 - **Italienisch & Chinesisch** neben Deutsch und Englisch (`messages_it.yml`, `messages_zh.yml`), Englisch jetzt vollständig
 - **Sprache stabiler:** gewählte Sprache (`/language de|en|it|zh|auto`) gilt jetzt netzwerkweit (wird an Lobby & Spielserver gemeldet), Client-Sprache wird erkannt und gemerkt – auch direkt nach dem Login, bevor der Client seine Sprache meldet

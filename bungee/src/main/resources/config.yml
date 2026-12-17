@@ -320,6 +320,9 @@ twofactor:
 # Discord-Verknüpfung (CrafterTeam-Bot über das externe Dashboard): diese LuckPerms-Gruppen werden an den Bot gemeldet
 discordlink:
   invite: 'discord.gg/crafterteam'
+  # true = ALLE Ränge des Servers (LuckPerms-Gruppen) an den Bot melden – /rollen-erstellen legt für jeden eine Rolle an
+  all-groups: true
+  # nur ohne LuckPerms bzw. bei all-groups: false genutzt
   groups: [owner, leitung, admin, developer, srmod, moderator, supporter, builder, content, youtuber, legende, elite, premiumplus, premium, vip]
 
 # Shop (z. B. Tebex). Befehle im Tebex-Paket (Proxy/BungeeCord-Server):

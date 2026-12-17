@@ -402,6 +402,15 @@ public final class WebPanel {
                         .append(",\"type\":").append(q(reason.type().name())).append(",\"duration\":").append(q(reason.durationText())).append('}');
             }
         }
+        sb.append("],\"ranks\":[");
+        int rk = 0;
+        for (var r : de.crafterteam.bungeesystem.util.Ranks.all(plugin)) {
+            if (rk++ > 0) sb.append(',');
+            sb.append("{\"name\":").append(q(r.name())).append(",\"display\":").append(q(r.display()))
+                    .append(",\"weight\":").append(r.weight()).append(",\"colors\":[");
+            for (int c = 0; c < r.colors().size(); c++) sb.append(c > 0 ? "," : "").append(q(r.colors().get(c)));
+            sb.append("]}");
+        }
         sb.append("],\"players\":[");
         int i = 0;
         for (ProxiedPlayer p : proxy.getPlayers()) {

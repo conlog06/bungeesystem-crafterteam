@@ -42,10 +42,12 @@ public final class DiscordLinkModule implements Listener {
         return plugin.messages();
     }
 
-    /** Gruppen des Spielers aus discordlink.groups (Permission group.<name>, z. B. von LuckPerms) */
+    /** Gruppen des Spielers (Permission group.<name>): discordlink.groups, oder – wenn all-groups: true – alle Ränge des Servers */
     public String groups(ProxiedPlayer p) {
         List<String> out = new ArrayList<>();
-        for (String g : plugin.config().getStringList("discordlink.groups")) {
+        List<String> list = plugin.config().getBoolean("discordlink.all-groups", true)
+                ? de.crafterteam.bungeesystem.util.Ranks.names(plugin) : plugin.config().getStringList("discordlink.groups");
+        for (String g : list) {
             if (p.hasPermission("group." + g.toLowerCase())) out.add(g.toLowerCase());
         }
         return String.join(",", out);
