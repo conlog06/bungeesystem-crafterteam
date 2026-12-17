@@ -81,12 +81,34 @@ public final class Ranks {
         }
     }
 
-    /** Anzeigename: LuckPerms-Displayname, sonst Text des Prefix vor „┃“/„|“/„»“, sonst Gruppenname */
+    /** Anzeigename: LuckPerms-Displayname, sonst Text des Prefix vor „•“/„┃“/„|“/„»“, sonst Gruppenname */
     static String display(String name, String displayName, String prefix) {
-        if (displayName != null && !displayName.isBlank() && !displayName.equalsIgnoreCase(name)) return strip(displayName);
-        String text = strip(prefix).split("[┃|»:\\]]", 2)[0].replace("[", "").trim();
-        if (!text.isBlank() && text.length() <= 24) return text;
-        return name.substring(0, 1).toUpperCase(Locale.ROOT) + name.substring(1);
+        String d = rawDisplay(name, displayName, prefix);
+        return switch (d.toLowerCase(Locale.ROOT)) {
+            case "youtuber" -> "YouTuber";
+            case "kek" -> "Kek";
+            default -> d;
+        };
+    }
+
+    private static String rawDisplay(String name, String displayName, String prefix) {
+        if (displayName != null && !displayName.isBlank() && !displayName.equalsIgnoreCase(name))
+            return strip(displayName).replace('_', ' ').trim();
+        String cap = name.substring(0, 1).toUpperCase(Locale.ROOT) + name.substring(1);
+        String text = strip(prefix).split("[•┃|»:\\]●▪]", 2)[0].replace("[", "").trim();
+        if (text.isBlank() || text.length() > 24) return cap;
+        String lower = text.toLowerCase(Locale.ROOT).replaceAll("[^a-z0-9+äöü]", "");
+        // Kürzel wie SUP/MOD/DEV → voller Gruppenname (Supporter, Moderator, Developer)
+        if (!lower.equals(name) && name.startsWith(lower) && !lower.endsWith("+")) return cap;
+        // GROSSBUCHSTABEN → Normalschreibung (VIP bleibt VIP)
+        if (text.equals(text.toUpperCase(Locale.ROOT)) && text.replaceAll("[^A-ZÄÖÜ]", "").length() > 3) {
+            StringBuilder sb = new StringBuilder();
+            for (String w : text.toLowerCase(Locale.ROOT).split(" ")) {
+                if (!w.isEmpty()) sb.append(sb.length() > 0 ? " " : "").append(Character.toUpperCase(w.charAt(0))).append(w.substring(1));
+            }
+            return sb.toString();
+        }
+        return text;
     }
 
     static String strip(String s) {

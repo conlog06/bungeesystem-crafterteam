@@ -11,6 +11,8 @@ Arbeitet mit derselben MySQL-Datenbank wie das [LobbySystem](https://github.com/
 | `BungeeSystem-x.jar` | `plugins/` des **BungeeCord-Proxys** |
 | `BungeeSystemAddon-x.jar` | `plugins/` jedes **Paper-Servers**, auf dem die GUIs (Reports, Strafen) gehen sollen |
 
+## Neu in 1.10.2 (Rang-Namen aus Prefixen wie „&a&lVIP &8• &a“ sauber erkannt)
+
 ## Neu in 1.10.1
 - **Alle Ränge an den Discord-Bot:** Das Dashboard bekommt alle LuckPerms-Gruppen (Gewicht, Anzeigename, Farben aus dem Prefix). Der Bot legt mit `/rollen-erstellen` für jeden Rang eine Rolle an und vergibt sie bei `/verify` (`discordlink.all-groups: true`)
 
