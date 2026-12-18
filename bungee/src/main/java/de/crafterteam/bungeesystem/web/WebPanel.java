@@ -311,7 +311,7 @@ public final class WebPanel {
                 Thread.sleep(300);
                 return result(true, sender.output.isEmpty() ? List.of("Ausgeführt: /" + line) : sender.output);
             }
-            int id = type.startsWith("link") || type.equals("unlink") || type.endsWith("-send") || type.endsWith("-add") ? 0 : Integer.parseInt(f.getOrDefault("id", "0"));
+            int id = type.startsWith("link") || type.equals("unlink") || type.endsWith("-send") || type.endsWith("-add") || type.endsWith("-info") ? 0 : Integer.parseInt(f.getOrDefault("id", "0"));
             switch (type) {
                 case "ticket-reply" -> {
                     String text = f.getOrDefault("text", "").trim();
@@ -378,6 +378,22 @@ public final class WebPanel {
                     String line = "lpb user " + player + " parent " + (dur == null ? "add " + group : "addtemp " + group + " " + dur);
                     ProxyServer.getInstance().getPluginManager().dispatchCommand(ProxyServer.getInstance().getConsole(), line);
                     return result(true, List.of(player + " → " + group + (dur == null ? "" : " (" + dur + ")")));
+                }
+                case "ban-info" -> {
+                    // aktiver Ban eines Spielers (für Entbannungsanträge): BAN|grund|bis|von|seit oder leer
+                    if (player.isEmpty()) return result(false, List.of("Kein Spieler angegeben"));
+                    String name = player;
+                    String row = plugin.db().submit(con -> {
+                        try (PreparedStatement ps = con.prepareStatement("select reason, until_time, staff_name, banned_at, player_name from bs_bans "
+                                + "where player_name = ? and active = 1 and (until_time < 0 or until_time > ?) order by id desc limit 1")) {
+                            ps.setString(1, name);
+                            ps.setLong(2, System.currentTimeMillis());
+                            try (ResultSet rs = ps.executeQuery()) {
+                                return rs.next() ? rs.getString(1) + "\u0001" + rs.getLong(2) + "\u0001" + rs.getString(3) + "\u0001" + rs.getLong(4) + "\u0001" + rs.getString(5) : "";
+                            }
+                        }
+                    }).get(5, TimeUnit.SECONDS);
+                    return result(true, row.isEmpty() ? List.of() : List.of(row.split("\u0001")));
                 }
                 case "report-close" -> {
                     int n = plugin.db().submit(con -> de.crafterteam.bungeesystem.core.Database.exec(con,
@@ -479,6 +495,13 @@ public final class WebPanel {
                     new String[]{"name", "staff", "reason", "created", "until", "active"}));
             d.append(",\"mutes\":").append(rows(con, "select player_name, staff_name, reason, muted_at, until_time, active from bs_mutes order by id desc limit 15",
                     new String[]{"name", "staff", "reason", "created", "until", "active"}));
+            // aktive Strafen von Spielern mit verknüpftem Discord (für den Bot: Timeout auf Discord)
+            String alive = " and (x.until_time < 0 or x.until_time > " + System.currentTimeMillis() + ")";
+            d.append(",\"discordPunish\":").append(rows(con, "select p.discord_id, 'BAN', x.player_name, x.reason, x.until_time from bs_bans x "
+                    + "join bs_players p on p.uuid = x.uuid where x.active = 1 and p.discord_id <> ''" + alive
+                    + " union all select p.discord_id, 'MUTE', x.player_name, x.reason, x.until_time from bs_mutes x "
+                    + "join bs_players p on p.uuid = x.uuid where x.active = 1 and p.discord_id <> ''" + alive + " limit 500",
+                    new String[]{"discord", "type", "name", "reason", "until"}));
             d.append(",\"reports\":").append(rows(con, "select id, target_name, reporter_name, reason, server, created, status, handler from bs_reports "
                     + "where status <> 'CLOSED' order by id desc limit 30", new String[]{"id", "target", "reporter", "reason", "server", "created", "status", "handler"}));
             d.append(",\"tickets\":").append(rows(con, "select id, player_name, subject, status, assignee, updated from bs_tickets where status <> 'CLOSED' "
