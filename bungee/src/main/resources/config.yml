@@ -293,6 +293,8 @@ automod:
 # Web-Dashboard (nur lesend): http://<public-host>:<port>/ – Token wird beim ersten Start erzeugt.
 # Port in der Firewall nur für das Team freigeben oder hinter einen Reverse-Proxy (HTTPS) legen.
 webpanel:
+  # Nachrichten aus dem Discord-Chat (Chat-Brücke des Discord-Bots), {name} = Discord-Name
+  discord-chat-format: "&9&lDISCORD &8• &7{name}&8: &f{message}"
   host: 0.0.0.0
   port: 8166
   public-host: localhost

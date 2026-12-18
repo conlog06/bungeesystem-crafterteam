@@ -122,6 +122,7 @@ public final class ChatModule implements Listener {
             e.setCancelled(true);
             return;
         }
+        de.crafterteam.bungeesystem.web.WebEvents.chat(p.getName(), server, checked);
         if (formatting) {
             e.setCancelled(true);
             deliver(p, checked, server);

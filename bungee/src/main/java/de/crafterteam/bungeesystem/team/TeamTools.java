@@ -51,6 +51,7 @@ public final class TeamTools {
             for (ProxiedPlayer p : ProxyServer.getInstance().getPlayers()) if (p.hasPermission(perm)) Messages.sendRaw(p, text);
             if (!(s instanceof ProxiedPlayer)) Messages.sendRaw(s, text);
             plugin.getLogger().info("[" + key + "] " + name(s) + ": " + join(args, 0));
+            de.crafterteam.bungeesystem.web.WebEvents.staff(key, name(s), join(args, 0));
         }
 
         @Override

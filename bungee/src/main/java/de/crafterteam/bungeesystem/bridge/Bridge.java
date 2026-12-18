@@ -323,6 +323,7 @@ public final class Bridge implements Listener {
             String type = in.readUTF();
             switch (type) {
                 case "ADDON" -> addonServers.add(server.getInfo().getName());
+                case "VOTE" -> de.crafterteam.bungeesystem.web.WebEvents.vote(in.readUTF(), in.readUTF());
                 case "STATS" -> stats.put(server.getInfo().getName(), new ServerStats(in.readDouble(), in.readDouble(), in.readLong(), in.readLong(),
                         in.readInt(), in.readInt(), System.currentTimeMillis()));
                 case "SERVER_INFO" -> {

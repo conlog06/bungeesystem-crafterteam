@@ -108,6 +108,7 @@ public final class WebPanel {
             return;
         }
         remoteRunning = true;
+        WebEvents.enabled = true;
         java.net.http.HttpClient client = java.net.http.HttpClient.newBuilder().connectTimeout(java.time.Duration.ofSeconds(10)).build();
         int interval = Math.max(2, cfg().getInt("remote.interval-seconds", 4));
         Thread t = new Thread(() -> {
@@ -125,7 +126,8 @@ public final class WebPanel {
                             body.append("{\"code\":").append(q(l.code())).append(",\"name\":").append(q(l.name())).append('}');
                         }
                     }
-                    body.append("]}");
+                    List<String> events = WebEvents.drain();
+                    body.append("],\"events\":[").append(String.join(",", events)).append("]}");
                     var req = java.net.http.HttpRequest.newBuilder(java.net.URI.create(base + "/api/proxy/sync"))
                             .timeout(java.time.Duration.ofSeconds(20))
                             .header("Content-Type", "application/json").header("X-Proxy-Key", key)
@@ -135,11 +137,13 @@ public final class WebPanel {
                         if (!remoteWarned) plugin.getLogger().warning("Web-Dashboard (extern): Schlüssel falsch – webpanel.remote.key muss dem PROXY_KEY bei Render entsprechen.");
                         remoteWarned = true;
                         pendingResults.addAll(0, res);
+                        WebEvents.requeue(events);
                         Thread.sleep(30_000L);
                         continue;
                     }
                     if (resp.statusCode() != 200) {
                         pendingResults.addAll(0, res);
+                        WebEvents.requeue(events);
                         Thread.sleep(10_000L);
                         continue;
                     }
@@ -307,7 +311,7 @@ public final class WebPanel {
                 Thread.sleep(300);
                 return result(true, sender.output.isEmpty() ? List.of("Ausgeführt: /" + line) : sender.output);
             }
-            int id = type.startsWith("link") || type.equals("unlink") ? 0 : Integer.parseInt(f.getOrDefault("id", "0"));
+            int id = type.startsWith("link") || type.equals("unlink") || type.endsWith("-send") || type.endsWith("-add") ? 0 : Integer.parseInt(f.getOrDefault("id", "0"));
             switch (type) {
                 case "ticket-reply" -> {
                     String text = f.getOrDefault("text", "").trim();
@@ -333,6 +337,47 @@ public final class WebPanel {
                     } catch (IllegalStateException e) {
                         return result(false, List.of(e.getMessage()));
                     }
+                }
+                case "chat-send" -> {
+                    // Nachricht aus Discord ins Netzwerk: args = global | teamchat | adminchat
+                    String text = f.getOrDefault("text", "").replace("\n", " ").replace('§', ' ').trim();
+                    if (text.isEmpty()) return result(false, List.of("Kein Text"));
+                    if (text.length() > 256) text = text.substring(0, 256);
+                    String where = f.getOrDefault("args", "global");
+                    String name = account.replaceAll("[§&]", "");
+                    if (where.equals("teamchat") || where.equals("adminchat")) {
+                        String perm = where.equals("adminchat") ? "bungeesystem.adminchat" : "bungeesystem.teamchat";
+                        String line = plugin.messages().raw(where + ".format", "player", "&9" + name, "message", text, "server", "Discord");
+                        for (ProxiedPlayer p : ProxyServer.getInstance().getPlayers()) if (p.hasPermission(perm)) de.crafterteam.bungeesystem.core.Messages.sendRaw(p, line);
+                    } else {
+                        String fmt = cfg().getString("discord-chat-format", "&9&lDISCORD &8• &7{name}&8: &f{message}");
+                        String line = fmt.replace("{name}", name).replace("{message}", text);
+                        for (ProxiedPlayer p : ProxyServer.getInstance().getPlayers()) de.crafterteam.bungeesystem.core.Messages.sendRaw(p, line);
+                    }
+                    return result(true, List.of("gesendet"));
+                }
+                case "coins-add" -> {
+                    if (player.isEmpty()) return result(false, List.of("Kein Spieler angegeben"));
+                    long amount = Long.parseLong(f.getOrDefault("args", "0").trim());
+                    if (amount <= 0 || amount > 1_000_000) return result(false, List.of("Ungültige Menge"));
+                    WebSender sender = new WebSender(account);
+                    ProxyServer.getInstance().getPluginManager().dispatchCommand(sender, plugin.commandName("coins") + " add " + player + " " + amount);
+                    for (int i = 0; i < 30 && sender.output.isEmpty(); i++) Thread.sleep(100);
+                    return result(true, sender.output.isEmpty() ? List.of(amount + " Coins an " + player) : sender.output);
+                }
+                case "rank-add" -> {
+                    // args = "<gruppe> [dauer]" – über LuckPerms (lpb) als Konsole
+                    if (player.isEmpty()) return result(false, List.of("Kein Spieler angegeben"));
+                    if (ProxyServer.getInstance().getPluginManager().getPlugin("LuckPerms") == null) return result(false, List.of("LuckPerms fehlt auf dem Proxy"));
+                    String[] a = f.getOrDefault("args", "").trim().split("\\s+");
+                    String group = a[0].toLowerCase(java.util.Locale.ROOT);
+                    if (!group.matches("[a-z0-9_-]{1,32}") || group.equals("default")) return result(false, List.of("Ungültige Gruppe"));
+                    boolean known = de.crafterteam.bungeesystem.util.Ranks.all(plugin).stream().anyMatch(r -> r.name().equalsIgnoreCase(group));
+                    if (!known) return result(false, List.of("Gruppe " + group + " gibt es nicht"));
+                    String dur = a.length > 1 && a[1].matches("[0-9]+[smhdwy]|[0-9]+mo") ? a[1] : null;
+                    String line = "lpb user " + player + " parent " + (dur == null ? "add " + group : "addtemp " + group + " " + dur);
+                    ProxyServer.getInstance().getPluginManager().dispatchCommand(ProxyServer.getInstance().getConsole(), line);
+                    return result(true, List.of(player + " → " + group + (dur == null ? "" : " (" + dur + ")")));
                 }
                 case "report-close" -> {
                     int n = plugin.db().submit(con -> de.crafterteam.bungeesystem.core.Database.exec(con,
