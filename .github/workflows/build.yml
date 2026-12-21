@@ -25,6 +25,12 @@ jobs:
           set -o pipefail
           mvn -B -ntp package 2>&1 | tee build.log
 
+      - name: Prüfen, dass keine Stubs (NuVotifier) im Plugin landen
+        run: |
+          if unzip -l bungee/target/BungeeSystem-*.jar | grep -q "com/vexsoftware"; then
+            echo "::error::NuVotifier-Stubs im Jar – Shade-Filter prüfen"; exit 1; fi
+          unzip -l bungee/target/BungeeSystem-*.jar | grep -q "external/VoteListener" && echo "OK: VoteListener drin, Stubs nicht"
+
       - name: Fehler anzeigen
         if: failure()
         run: |
