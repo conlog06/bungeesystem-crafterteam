@@ -343,6 +343,16 @@ public final class NetworkModule implements Listener {
         plugin.command("help", n -> new Cmd(plugin, n, null) {
             @Override
             protected void run(CommandSender s, String[] args) {
+                // Auf WorldEvolution-Servern gibt es ein eigenes Hilfe-Menü → dorthin weiterreichen
+                if (s instanceof net.md_5.bungee.api.connection.ProxiedPlayer p && p.getServer() != null
+                        && plugin.config().getBoolean("help.forward-to-worldevolution", true)) {
+                    var bridge = plugin.bridge();
+                    var report = bridge == null ? null : bridge.reports().get(p.getServer().getInfo().getName());
+                    if (report != null && "WorldEvolution".equalsIgnoreCase(report.plugin())) {
+                        p.chat("/hilfe" + (args.length > 0 ? " " + String.join(" ", args) : ""));
+                        return;
+                    }
+                }
                 List<String> pages = new ArrayList<>(cfg("help.pages").getKeys());
                 if (pages.isEmpty()) return;
                 int page = 1;
