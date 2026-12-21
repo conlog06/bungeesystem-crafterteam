@@ -11,6 +11,9 @@ Arbeitet mit derselben MySQL-Datenbank wie das [LobbySystem](https://github.com/
 | `BungeeSystem-x.jar` | `plugins/` des **BungeeCord-Proxys** |
 | `BungeeSystemAddon-x.jar` | `plugins/` jedes **Paper-Servers**, auf dem die GUIs (Reports, Strafen) gehen sollen |
 
+## Neu in 1.12.2
+- Server-Status für den Discord-Alarm per echtem Ping (alle 30 s, offline erst nach 3 Fehlversuchen) – leere Server gelten nicht mehr fälschlich als offline
+
 ## Neu in 1.12.1
 - Versionsnummer korrigiert: enthält alles aus 1.12.0 (Discord-Bot) und 1.11.3 (`/rankinfo` mit Rang-Vorteilen)
 

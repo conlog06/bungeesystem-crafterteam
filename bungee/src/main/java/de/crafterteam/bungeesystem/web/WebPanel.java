@@ -60,6 +60,7 @@ public final class WebPanel {
     }
 
     public void start() {
+        de.crafterteam.bungeesystem.util.ServerPinger.start(plugin);
         ProxyServer.getInstance().getScheduler().schedule(plugin, this::sample, 0, 1, TimeUnit.MINUTES);
         if (cfg().getBoolean("remote.enabled", false)) startRemote();
         if (!cfg().getBoolean("local-server", true)) return;
@@ -516,8 +517,9 @@ public final class WebPanel {
             ServerInfo s = servers.get(i);
             if (i > 0) sb.append(',');
             sb.append("{\"name\":").append(q(s.getName())).append(",\"players\":").append(s.getPlayers().size());
-            Boolean alive = plugin.bridge() == null ? null : plugin.bridge().alive(s.getName());
-            if (alive != null || !s.getPlayers().isEmpty()) sb.append(",\"up\":").append(alive == null || alive || !s.getPlayers().isEmpty());
+            // echter Ping (auch ohne Spieler); Spieler auf dem Server = sicher online
+            Boolean alive = de.crafterteam.bungeesystem.util.ServerPinger.up(s.getName());
+            if (alive != null || !s.getPlayers().isEmpty()) sb.append(",\"up\":").append(!s.getPlayers().isEmpty() || Boolean.TRUE.equals(alive));
             var st = plugin.bridge() == null ? null : plugin.bridge().stats(s.getName());
             if (st != null) sb.append(",\"tps\":").append(Math.round(st.tps() * 10) / 10.0).append(",\"mspt\":").append(Math.round(st.mspt() * 10) / 10.0)
                     .append(",\"ram\":").append(st.usedMb()).append(",\"ramMax\":").append(st.maxMb())
