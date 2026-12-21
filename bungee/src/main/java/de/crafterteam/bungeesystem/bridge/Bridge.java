@@ -306,6 +306,12 @@ public final class Bridge implements Listener {
 
     private final java.util.Map<String, ServerStats> stats = new java.util.concurrent.ConcurrentHashMap<>();
 
+    /** null = Server hat nie Statistiken geschickt (kein Addon), sonst ob er gerade antwortet */
+    public Boolean alive(String server) {
+        ServerStats s = stats.get(server);
+        return s == null ? null : s.fresh();
+    }
+
     public ServerStats stats(String server) {
         ServerStats s = stats.get(server);
         return s != null && s.fresh() ? s : null;

@@ -86,6 +86,7 @@ public final class StoreModule {
                         if (!cfg().getBoolean("announce", true)) return;
                         m().broadcast(null, "store.announce", "player", args[1], "product", product, "url", cfg().getString("url", ""));
                         if (plugin.discord() != null) plugin.discord().onNotify("store", args[1] + " hat " + product + " gekauft – danke!");
+                        de.crafterteam.bungeesystem.web.WebEvents.store(args[1], product);
                     }
                     default -> m().send(s, "store.usage", "cmd", getName());
                 }

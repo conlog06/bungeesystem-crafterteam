@@ -40,6 +40,11 @@ public final class WebEvents {
                 + ",\"at\":" + System.currentTimeMillis() + "}");
     }
 
+    /** Shop-Kauf (Tebex → /store announce) */
+    public static void store(String name, String product) {
+        add("{\"type\":\"store\",\"name\":" + WebPanel.q(name) + ",\"product\":" + WebPanel.q(product) + ",\"at\":" + System.currentTimeMillis() + "}");
+    }
+
     static List<String> drain() {
         List<String> out = new ArrayList<>();
         String s;

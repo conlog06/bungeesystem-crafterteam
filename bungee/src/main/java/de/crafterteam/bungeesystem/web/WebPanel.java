@@ -311,7 +311,7 @@ public final class WebPanel {
                 Thread.sleep(300);
                 return result(true, sender.output.isEmpty() ? List.of("Ausgeführt: /" + line) : sender.output);
             }
-            int id = type.startsWith("link") || type.equals("unlink") || type.endsWith("-send") || type.endsWith("-add") || type.endsWith("-info") ? 0 : Integer.parseInt(f.getOrDefault("id", "0"));
+            int id = type.startsWith("link") || type.equals("unlink") || type.endsWith("-send") || type.endsWith("-add") || type.endsWith("-info") || type.equals("top") ? 0 : Integer.parseInt(f.getOrDefault("id", "0"));
             switch (type) {
                 case "ticket-reply" -> {
                     String text = f.getOrDefault("text", "").trim();
@@ -378,6 +378,74 @@ public final class WebPanel {
                     String line = "lpb user " + player + " parent " + (dur == null ? "add " + group : "addtemp " + group + " " + dur);
                     ProxyServer.getInstance().getPluginManager().dispatchCommand(ProxyServer.getInstance().getConsole(), line);
                     return result(true, List.of(player + " → " + group + (dur == null ? "" : " (" + dur + ")")));
+                }
+                case "player-info" -> {
+                    // Profil für /stats im Discord: key=value-Zeilen
+                    if (player.isEmpty()) return result(false, List.of("Kein Spieler angegeben"));
+                    String who = player;
+                    List<String> out = plugin.db().submit(con -> {
+                        List<String> lines = new ArrayList<>();
+                        String uuid;
+                        try (PreparedStatement ps = con.prepareStatement("select uuid, name, onlinetime, first_join, last_join, language from bs_players where name = ? order by last_join desc limit 1")) {
+                            ps.setString(1, who);
+                            try (ResultSet rs = ps.executeQuery()) {
+                                if (!rs.next()) return lines;
+                                uuid = rs.getString(1);
+                                lines.add("uuid=" + uuid);
+                                lines.add("name=" + rs.getString(2));
+                                lines.add("onlinetime=" + rs.getLong(3));
+                                lines.add("firstJoin=" + rs.getLong(4));
+                                lines.add("lastJoin=" + rs.getLong(5));
+                                lines.add("language=" + rs.getString(6));
+                            }
+                        }
+                        ProxiedPlayer online = ProxyServer.getInstance().getPlayer(java.util.UUID.fromString(uuid));
+                        if (online != null && online.getServer() != null) lines.add("server=" + online.getServer().getInfo().getName());
+                        try (PreparedStatement ps = con.prepareStatement("select coins, xp, extra from ls_players where uuid = ?")) {
+                            ps.setString(1, uuid);
+                            try (ResultSet rs = ps.executeQuery()) {
+                                if (rs.next()) {
+                                    lines.add("coins=" + rs.getLong(1));
+                                    lines.add("xp=" + rs.getLong(2));
+                                    String extra = rs.getString(3);
+                                    lines.add("achievements=" + (extra == null ? 0 : extra.split("ach\\.", -1).length - 1));
+                                }
+                            }
+                        } catch (Exception ignored) { }
+                        try (PreparedStatement ps = con.prepareStatement("select game, wins, kills, deaths, games, elo from ls_game_stats where uuid = ?")) {
+                            ps.setString(1, uuid);
+                            try (ResultSet rs = ps.executeQuery()) {
+                                while (rs.next()) lines.add("game." + rs.getString(1) + "=" + rs.getInt(2) + "," + rs.getInt(3) + "," + rs.getInt(4) + "," + rs.getInt(5) + "," + rs.getInt(6));
+                            }
+                        } catch (Exception ignored) { }
+                        try (PreparedStatement ps = con.prepareStatement("select c.name, c.tag from ls_clan_members m join ls_clans c on c.id = m.clan_id where m.uuid = ?")) {
+                            ps.setString(1, uuid);
+                            try (ResultSet rs = ps.executeQuery()) {
+                                if (rs.next()) { lines.add("clan=" + rs.getString(1)); lines.add("clanTag=" + rs.getString(2)); }
+                            }
+                        } catch (Exception ignored) { }
+                        return lines;
+                    }).get(5, TimeUnit.SECONDS);
+                    return result(!out.isEmpty(), out.isEmpty() ? List.of("Spieler nicht gefunden") : out);
+                }
+                case "top" -> {
+                    // Bestenlisten: args = onlinetime | coins | level | elo | wins  →  name=wert
+                    String kind = f.getOrDefault("args", "onlinetime");
+                    String sql = switch (kind) {
+                        case "coins" -> "select name, coins from ls_players order by coins desc limit 10";
+                        case "level" -> "select name, xp from ls_players order by xp desc limit 10";
+                        case "elo" -> "select name, elo from ls_game_stats where game = 'duels' and elo > 0 order by elo desc limit 10";
+                        case "wins" -> "select max(name), sum(wins) w from ls_game_stats group by uuid order by w desc limit 10";
+                        default -> "select name, onlinetime from bs_players order by onlinetime desc limit 10";
+                    };
+                    List<String> out = plugin.db().submit(con -> {
+                        List<String> lines = new ArrayList<>();
+                        try (PreparedStatement ps = con.prepareStatement(sql); ResultSet rs = ps.executeQuery()) {
+                            while (rs.next()) lines.add(rs.getString(1) + "=" + rs.getLong(2));
+                        } catch (Exception ignored) { }
+                        return lines;
+                    }).get(5, TimeUnit.SECONDS);
+                    return result(true, out);
                 }
                 case "ban-info" -> {
                     // aktiver Ban eines Spielers (für Entbannungsanträge): BAN|grund|bis|von|seit oder leer
@@ -448,6 +516,8 @@ public final class WebPanel {
             ServerInfo s = servers.get(i);
             if (i > 0) sb.append(',');
             sb.append("{\"name\":").append(q(s.getName())).append(",\"players\":").append(s.getPlayers().size());
+            Boolean alive = plugin.bridge() == null ? null : plugin.bridge().alive(s.getName());
+            if (alive != null || !s.getPlayers().isEmpty()) sb.append(",\"up\":").append(alive == null || alive || !s.getPlayers().isEmpty());
             var st = plugin.bridge() == null ? null : plugin.bridge().stats(s.getName());
             if (st != null) sb.append(",\"tps\":").append(Math.round(st.tps() * 10) / 10.0).append(",\"mspt\":").append(Math.round(st.mspt() * 10) / 10.0)
                     .append(",\"ram\":").append(st.usedMb()).append(",\"ramMax\":").append(st.maxMb())
@@ -495,6 +565,11 @@ public final class WebPanel {
                     new String[]{"name", "staff", "reason", "created", "until", "active"}));
             d.append(",\"mutes\":").append(rows(con, "select player_name, staff_name, reason, muted_at, until_time, active from bs_mutes order by id desc limit 15",
                     new String[]{"name", "staff", "reason", "created", "until", "active"}));
+            // Clans mit verknüpften Mitgliedern (Discord-Bot: Clan-Rollen & -Kanäle) und Sprache verknüpfter Spieler
+            d.append(",\"clanLinks\":").append(safeRows(con, "select c.id, c.name, c.tag, p.discord_id from ls_clans c join ls_clan_members m on m.clan_id = c.id "
+                    + "join bs_players p on p.uuid = m.uuid where p.discord_id <> '' limit 3000", new String[]{"clan", "name", "tag", "discord"}));
+            d.append(",\"discordLangs\":").append(safeRows(con, "select discord_id, language, client_language from bs_players where discord_id <> '' "
+                    + "and (language <> '' or client_language <> '') limit 3000", new String[]{"discord", "language", "client"}));
             // aktive Strafen von Spielern mit verknüpftem Discord (für den Bot: Timeout auf Discord)
             String alive = " and (x.until_time < 0 or x.until_time > " + System.currentTimeMillis() + ")";
             d.append(",\"discordPunish\":").append(rows(con, "select p.discord_id, 'BAN', x.player_name, x.reason, x.until_time from bs_bans x "
@@ -515,6 +590,15 @@ public final class WebPanel {
         cachedJson = sb.toString();
         cachedAt = System.currentTimeMillis();
         return cachedJson;
+    }
+
+    /** wie rows(), aber leere Liste, wenn Tabellen (z. B. vom LobbySystem) fehlen */
+    private static String safeRows(java.sql.Connection con, String sql, String[] names) {
+        try {
+            return rows(con, sql, names);
+        } catch (Exception e) {
+            return "[]";
+        }
     }
 
     private static String rows(java.sql.Connection con, String sql, String[] names) throws java.sql.SQLException {

@@ -11,6 +11,11 @@ Arbeitet mit derselben MySQL-Datenbank wie das [LobbySystem](https://github.com/
 | `BungeeSystem-x.jar` | `plugins/` des **BungeeCord-Proxys** |
 | `BungeeSystemAddon-x.jar` | `plugins/` jedes **Paper-Servers**, auf dem die GUIs (Reports, Strafen) gehen sollen |
 
+## Neu in 1.12.0 – Discord-Bot
+- Bot-Aktionen `player-info` (Profil für `/stats`) und `top` (Bestenlisten: Onlinezeit, Coins, Level, Elo, Siege)
+- Clans mit verknüpften Mitgliedern und die Sprache verknüpfter Spieler gehen an den Bot (Clan-Rollen, Bot-Sprache)
+- Server-Status pro Server (`up`) für den Ausfall-Alarm, Shop-Käufe (`/store announce`) als Ereignis für Discord
+
 ## Neu in 1.11.1 – Discord-Bot
 - **Chat-Brücke:** Ingame-Chat, Team- und Admin-Chat gehen ans Dashboard (für den Discord-Bot); Nachrichten aus Discord erscheinen ingame (`webpanel.discord-chat-format`)
 - **Votes** (vom LobbySystem 2.29.2 gemeldet) gehen an den Bot – für Vote-Erinnerung & Bestenliste
