@@ -11,6 +11,9 @@ Arbeitet mit derselben MySQL-Datenbank wie das [LobbySystem](https://github.com/
 | `BungeeSystem-x.jar` | `plugins/` des **BungeeCord-Proxys** |
 | `BungeeSystemAddon-x.jar` | `plugins/` jedes **Paper-Servers**, auf dem die GUIs (Reports, Strafen) gehen sollen |
 
+## Neu in 1.12.3
+- **Votes direkt am Proxy:** Ist NuVotifier auf dem BungeeCord installiert, gehen Votes sofort an den Discord-Bot – auch wenn niemand auf der Lobby ist. Doppelte Meldungen (Proxy + Lobby) werden zusammengefasst.
+
 ## Neu in 1.12.2
 - Server-Status für den Discord-Alarm per echtem Ping (alle 30 s, offline erst nach 3 Fehlversuchen) – leere Server gelten nicht mehr fälschlich als offline
 

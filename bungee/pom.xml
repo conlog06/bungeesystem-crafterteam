@@ -7,7 +7,7 @@
     <parent>
         <groupId>de.crafterteam</groupId>
         <artifactId>bungeesystem-parent</artifactId>
-        <version>1.12.2</version>
+        <version>1.12.3</version>
     </parent>
 
     <artifactId>bungeesystem</artifactId>
@@ -52,6 +52,20 @@
         </resources>
         <plugins>
             <plugin>
+                <!-- Stubs (NuVotifier) nur zum Kompilieren mitnehmen -->
+                <groupId>org.codehaus.mojo</groupId>
+                <artifactId>build-helper-maven-plugin</artifactId>
+                <version>3.6.0</version>
+                <executions>
+                    <execution>
+                        <id>stubs</id>
+                        <phase>generate-sources</phase>
+                        <goals><goal>add-source</goal></goals>
+                        <configuration><sources><source>src/stub/java</source></sources></configuration>
+                    </execution>
+                </executions>
+            </plugin>
+            <plugin>
                 <groupId>org.apache.maven.plugins</groupId>
                 <artifactId>maven-compiler-plugin</artifactId>
             </plugin>
@@ -74,6 +88,11 @@
                         </relocation>
                     </relocations>
                     <filters>
+                        <filter>
+                            <!-- Stubs gehören nicht ins Plugin – NuVotifier bringt die echten Klassen mit -->
+                            <artifact>de.crafterteam:bungeesystem</artifact>
+                            <excludes><exclude>com/vexsoftware/**</exclude></excludes>
+                        </filter>
                         <filter>
                             <artifact>*:*</artifact>
                             <excludes>

@@ -35,7 +35,15 @@ public final class WebEvents {
                 + ",\"message\":" + WebPanel.q(message) + ",\"at\":" + System.currentTimeMillis() + "}");
     }
 
+    private static final java.util.Map<String, Long> LAST_VOTE = new java.util.concurrent.ConcurrentHashMap<>();
+
+    /** doppelt gemeldete Votes (Proxy-NuVotifier + Lobby-Weiterleitung) innerhalb 2 Min. nur einmal */
     public static void vote(String name, String service) {
+        String key = (name + "|" + service).toLowerCase(java.util.Locale.ROOT);
+        long now = System.currentTimeMillis();
+        Long prev = LAST_VOTE.put(key, now);
+        if (prev != null && now - prev < 120_000L) return;
+        if (LAST_VOTE.size() > 2000) LAST_VOTE.entrySet().removeIf(e -> now - e.getValue() > 120_000L);
         add("{\"type\":\"vote\",\"name\":" + WebPanel.q(name) + ",\"service\":" + WebPanel.q(service)
                 + ",\"at\":" + System.currentTimeMillis() + "}");
     }

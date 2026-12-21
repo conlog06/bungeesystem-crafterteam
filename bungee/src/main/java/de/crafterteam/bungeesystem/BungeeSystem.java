@@ -188,6 +188,10 @@ public final class BungeeSystem extends Plugin {
         var pm = getProxy().getPluginManager();
         pm.registerListener(this, bridge);
         pm.registerListener(this, new ConnectionListener(this));
+        if (pm.getPlugin("NuVotifier") != null) {
+            pm.registerListener(this, new de.crafterteam.bungeesystem.external.VoteListener());
+            getLogger().info("NuVotifier gefunden – Votes gehen direkt an den Discord-Bot.");
+        }
 
         settings = new Settings(this);
         settings.load();
