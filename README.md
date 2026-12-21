@@ -11,6 +11,9 @@ Arbeitet mit derselben MySQL-Datenbank wie das [LobbySystem](https://github.com/
 | `BungeeSystem-x.jar` | `plugins/` des **BungeeCord-Proxys** |
 | `BungeeSystemAddon-x.jar` | `plugins/` jedes **Paper-Servers**, auf dem die GUIs (Reports, Strafen) gehen sollen |
 
+## Neu in 1.12.1
+- Versionsnummer korrigiert: enthält alles aus 1.12.0 (Discord-Bot) und 1.11.3 (`/rankinfo` mit Rang-Vorteilen)
+
 ## Neu in 1.12.0 – Discord-Bot
 - Bot-Aktionen `player-info` (Profil für `/stats`) und `top` (Bestenlisten: Onlinezeit, Coins, Level, Elo, Siege)
 - Clans mit verknüpften Mitgliedern und die Sprache verknüpfter Spieler gehen an den Bot (Clan-Rollen, Bot-Sprache)
