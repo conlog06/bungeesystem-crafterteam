@@ -506,3 +506,47 @@ auto-update:
   enabled: true
   check-minutes: 30
   github-token: ""
+
+# Vorteile je Rang für /rankinfo <Rang> (Schlüssel = LuckPerms-Gruppe in Kleinbuchstaben)
+rankinfo-features:
+  default:
+    - 'Ranked-Duelle, 2v2, Party-Duelle & Turniere'
+    - 'Lobby-Minispiele: Spleef, TNT-Run, Sumo, Schneeballschlacht'
+    - '2 eigene Duell-Kits in der Kit-Schmiede'
+    - 'Emotes: Winken, GG, Lachen, Jubeln …'
+    - 'Discord verknüpfen (/link) – einmalig 500 Coins'
+  vip:
+    - 'VIP-Badge in Chat & Tab'
+    - 'Sichtbarkeit „Nur VIPs“'
+    - '1,5× Coins & doppelte Tagesbelohnung in MissileWars'
+    - '100 Freunde'
+    - 'VIP-Rolle auf Discord (nach /link)'
+  premium:
+    - 'Alles von VIP'
+    - 'Fliegen in der Lobby'
+    - 'Farbiger Chat'
+    - 'Premium-Tagesbelohnung in der Lobby'
+    - 'Party bis 16 Spieler, 200 Freunde'
+    - 'Premium-Emotes: Tanzen, Flexen, Regenbogen, Donner, Verliebt, König'
+    - '3 eigene Duell-Kits'
+  premiumplus:
+    - 'Alles von Premium'
+    - 'Alle Cosmetics'
+    - 'Silent-Lobby'
+    - 'Premium-Saison-Pass gratis'
+    - 'Clan-Farbe frei wählbar (Hex-Farben)'
+    - 'MissileWars-Runden starten, /joinme'
+    - '4 eigene Duell-Kits'
+  elite:
+    - 'Alles von Premium+ – für immer'
+    - 'Elite-Badge'
+    - 'Clan gründen kostenlos'
+    - 'Kein Chat-Cooldown'
+    - 'Emotes ohne Abklingzeit'
+    - '5 eigene Duell-Kits'
+  legende:
+    - 'Alles von Elite – für immer'
+    - 'Legenden-Badge mit Farbverlauf'
+    - 'JoinMe ohne Abklingzeit'
+    - '6 eigene Duell-Kits'
+    - 'Ewiger Ruhm im ganzen Netzwerk'

@@ -706,6 +706,8 @@ rankinfo:
     - '&8» &7Display name: &f{display}'
     - '&8» &7Prefix: {prefix} &8┃ &7Suffix: {suffix}'
     - '&8» &7Weight: &f{weight}'
+  features-title: '&8» &7Perks:'
+  feature: '&8  ✔ &f{feature}'
 teamspeak:
   bot-usage: '{prefix}&7/{cmd} open|close &8┃ &7Support right now: {state}'
   support-opened: '{prefix}&7TeamSpeak support has been &aopened&7.'

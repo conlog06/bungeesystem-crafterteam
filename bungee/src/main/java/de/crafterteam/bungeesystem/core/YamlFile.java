@@ -64,7 +64,7 @@ public final class YamlFile {
 
     /** Abschnitte, deren Einträge der Admin bewusst löschen darf (werden nicht wieder ergänzt). */
     private static final java.util.Set<String> USER_SECTIONS = java.util.Set.of(
-            "punish.reasons", "report.reasons", "chat.format.groups", "server-commands", "links", "help.pages");
+            "punish.reasons", "report.reasons", "chat.format.groups", "server-commands", "links", "help.pages", "rankinfo-features");
 
     private static boolean merge(Configuration from, Configuration into, String path) {
         boolean changed = false;

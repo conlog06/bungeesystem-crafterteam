@@ -253,6 +253,15 @@ public final class CommunityTools {
 
     // ================================================================ RankInfo
 
+    /** Vorteile des Rangs aus config.yml (rankinfo-features.<rang>) anzeigen */
+    static void features(BungeeSystem plugin, CommandSender s, String rank) {
+        Configuration sec = plugin.config().getSection("rankinfo-features");
+        List<String> list = sec == null ? List.of() : sec.getStringList(rank.toLowerCase());
+        if (list.isEmpty()) return;
+        plugin.messages().send(s, "rankinfo.features-title");
+        for (String f : list) plugin.messages().send(s, "rankinfo.feature", "feature", f);
+    }
+
     public static void registerRankInfo(BungeeSystem plugin) {
         plugin.command("rankinfo", n -> new Cmd(plugin, n, "bungeesystem.rankinfo") {
             @Override
@@ -280,6 +289,7 @@ public final class CommunityTools {
                         m().send(s, "rankinfo.info", "rank", (String) call(g, "getName"), "display", display == null ? "-" : display,
                                 "prefix", prefix == null ? "-" : prefix + "&r", "suffix", suffix == null ? "-" : suffix + "&r",
                                 "weight", weight.isPresent() ? Integer.toString(weight.getAsInt()) : "-");
+                        features(plugin, s, (String) call(g, "getName"));
                         return;
                     } catch (Exception e) {
                         plugin.getLogger().warning("RankInfo (LuckPerms): " + e);
@@ -297,6 +307,7 @@ public final class CommunityTools {
                 }
                 m().send(s, "rankinfo.info", "rank", args[0], "display", args[0], "prefix", g.getString("prefix", "-") + "&r",
                         "suffix", g.getString("suffix", "-") + "&r", "weight", g.getString("permission", "-"));
+                features(plugin, s, args[0]);
             }
 
             @Override

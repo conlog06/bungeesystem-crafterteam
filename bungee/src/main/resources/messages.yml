@@ -741,6 +741,8 @@ rankinfo:
     - '&8» &7Anzeigename: &f{display}'
     - '&8» &7Prefix: {prefix} &8┃ &7Suffix: {suffix}'
     - '&8» &7Gewicht: &f{weight}'
+  features-title: '&8» &7Vorteile:'
+  feature: '&8  ✔ &f{feature}'
 
 # ─── TeamSpeak ──────────────────────────────────────────────────────
 teamspeak:
