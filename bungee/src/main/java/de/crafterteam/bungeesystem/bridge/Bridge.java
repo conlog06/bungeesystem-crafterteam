@@ -29,7 +29,7 @@ import java.util.concurrent.atomic.AtomicInteger;
  * <pre>
  * Proxy → Server:  HELLO(version, module) · ONLINETIME(uuid, ms) · CLANTAG(uuid, tag) · FRIEND_SETTINGS(uuid, settings)
  *                  FRIEND_REFRESH(uuid) · COINS_TAKE(id, uuid, betrag) · GUI_REPORTS(…) · GUI_PUNISH(…)
- * Server → Proxy:  RUN(uuid, befehl) · COINS_RESULT(id, ok) · ADDON(version)
+ * Server → Proxy:  RUN(uuid, befehl) · COINS_RESULT(id, ok) · ADDON(version) · PARTY_REQUEST(uuid) → PARTY(uuid, leader, n, mitglieder…)
  * </pre>
  * Nachrichten von Clients auf diesem Kanal werden verworfen.
  */
@@ -376,6 +376,18 @@ public final class Bridge implements Listener {
                     String run = line;
                     ProxyServer.getInstance().getScheduler().runAsync(plugin,
                             () -> ProxyServer.getInstance().getPluginManager().dispatchCommand(target, run));
+                }
+                case "PARTY_REQUEST" -> {
+                    // Spielserver (z. B. MarioParty) fragt die Party eines Spielers ab → PARTY(uuid, leader, n, mitglieder…)
+                    UUID uuid = UUID.fromString(in.readUTF());
+                    if (!uuid.equals(player.getUniqueId()) || plugin.parties() == null) return;
+                    plugin.parties().party(uuid).thenAccept(party -> send(server.getInfo(), "PARTY", out -> {
+                        out.writeUTF(uuid.toString());
+                        out.writeUTF(party == null ? "" : party.leader().toString());
+                        java.util.List<UUID> members = party == null ? java.util.List.of() : party.members();
+                        out.writeInt(members.size());
+                        for (UUID m : members) out.writeUTF(m.toString());
+                    }));
                 }
                 case "PACK_STATUS" -> {
                     UUID uuid = UUID.fromString(in.readUTF());
