@@ -11,6 +11,10 @@ Arbeitet mit derselben MySQL-Datenbank wie das [LobbySystem](https://github.com/
 | `BungeeSystem-x.jar` | `plugins/` des **BungeeCord-Proxys** |
 | `BungeeSystemAddon-x.jar` | `plugins/` jedes **Paper-Servers**, auf dem die GUIs (Reports, Strafen) gehen sollen |
 
+## Neu in 1.12.4 – Discord-Bot
+- Bot-Aktion `month-report` (neue/aktive Spieler, Bans, Mutes, Kicks, Warns, Reports, Tickets, Shop-Käufe eines Zeitraums) für den Monatsbericht
+- Freundeslisten verknüpfter Spieler gehen an den Bot (Freunde-Alarm per DM)
+
 ## Neu in 1.12.3
 - **Votes direkt am Proxy:** Ist NuVotifier auf dem BungeeCord installiert, gehen Votes sofort an den Discord-Bot – auch wenn niemand auf der Lobby ist. Doppelte Meldungen (Proxy + Lobby) werden zusammengefasst.
 

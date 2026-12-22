@@ -312,7 +312,7 @@ public final class WebPanel {
                 Thread.sleep(300);
                 return result(true, sender.output.isEmpty() ? List.of("Ausgeführt: /" + line) : sender.output);
             }
-            int id = type.startsWith("link") || type.equals("unlink") || type.endsWith("-send") || type.endsWith("-add") || type.endsWith("-info") || type.equals("top") ? 0 : Integer.parseInt(f.getOrDefault("id", "0"));
+            int id = type.startsWith("link") || type.equals("unlink") || type.endsWith("-send") || type.endsWith("-add") || type.endsWith("-info") || type.endsWith("-report") || type.equals("top") ? 0 : Integer.parseInt(f.getOrDefault("id", "0"));
             switch (type) {
                 case "ticket-reply" -> {
                     String text = f.getOrDefault("text", "").trim();
@@ -448,6 +448,34 @@ public final class WebPanel {
                     }).get(5, TimeUnit.SECONDS);
                     return result(true, out);
                 }
+                case "month-report" -> {
+                    // Monatsbericht: args = "von bis" (Millisekunden) → key=value
+                    String[] a = f.getOrDefault("args", "").trim().split("\\s+");
+                    if (a.length < 2) return result(false, List.of("args: von bis"));
+                    long from = Long.parseLong(a[0]), to = Long.parseLong(a[1]);
+                    List<String> out = plugin.db().submit(con -> {
+                        List<String> lines = new ArrayList<>();
+                        String[][] q = {
+                            {"newPlayers", "select count(*) from bs_players where first_join >= ? and first_join < ?"},
+                            {"activePlayers", "select count(*) from bs_players where last_join >= ? and last_join < ?"},
+                            {"bans", "select count(*) from bs_bans where banned_at >= ? and banned_at < ?"},
+                            {"mutes", "select count(*) from bs_mutes where muted_at >= ? and muted_at < ?"},
+                            {"kicks", "select count(*) from bs_kicks where kicked_at >= ? and kicked_at < ?"},
+                            {"warns", "select count(*) from bs_warns where created >= ? and created < ?"},
+                            {"reports", "select count(*) from bs_reports where created >= ? and created < ?"},
+                            {"tickets", "select count(*) from bs_tickets where created >= ? and created < ?"},
+                            {"storeSales", "select count(*) from bs_store_log where created >= ? and created < ?"}};
+                        for (String[] e : q) {
+                            try (PreparedStatement ps = con.prepareStatement(e[1])) {
+                                ps.setLong(1, from);
+                                ps.setLong(2, to);
+                                try (ResultSet rs = ps.executeQuery()) { if (rs.next()) lines.add(e[0] + "=" + rs.getLong(1)); }
+                            } catch (Exception ignored) { }
+                        }
+                        return lines;
+                    }).get(10, TimeUnit.SECONDS);
+                    return result(true, out);
+                }
                 case "ban-info" -> {
                     // aktiver Ban eines Spielers (für Entbannungsanträge): BAN|grund|bis|von|seit oder leer
                     if (player.isEmpty()) return result(false, List.of("Kein Spieler angegeben"));
@@ -572,6 +600,9 @@ public final class WebPanel {
                     + "join bs_players p on p.uuid = m.uuid where p.discord_id <> '' limit 3000", new String[]{"clan", "name", "tag", "discord"}));
             d.append(",\"discordLangs\":").append(safeRows(con, "select discord_id, language, client_language from bs_players where discord_id <> '' "
                     + "and (language <> '' or client_language <> '') limit 3000", new String[]{"discord", "language", "client"}));
+            // Freunde verknüpfter Spieler (Discord-Bot: Freunde-Alarm)
+            d.append(",\"friendLinks\":").append(safeRows(con, "select p.discord_id, o.name from ls_friends f join bs_players p on p.uuid = f.uuid "
+                    + "join bs_players o on o.uuid = f.friend where p.discord_id <> '' limit 5000", new String[]{"discord", "friend"}));
             // aktive Strafen von Spielern mit verknüpftem Discord (für den Bot: Timeout auf Discord)
             String alive = " and (x.until_time < 0 or x.until_time > " + System.currentTimeMillis() + ")";
             d.append(",\"discordPunish\":").append(rows(con, "select p.discord_id, 'BAN', x.player_name, x.reason, x.until_time from bs_bans x "
