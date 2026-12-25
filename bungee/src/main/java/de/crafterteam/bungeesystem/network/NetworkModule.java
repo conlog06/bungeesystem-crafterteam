@@ -177,6 +177,15 @@ public final class NetworkModule implements Listener {
         });
     }
 
+    /** Wartung vom Discord-Bot (Web-Aktion "maintenance"): false = Modul aus */
+    public boolean setMaintenance(boolean on) {
+        if (!plugin.moduleActive("maintenance")) return false;
+        st().set("maintenance.enabled", Boolean.toString(on));
+        st().set("maintenance.until", null);
+        if (on) kickNonWhitelisted();
+        return true;
+    }
+
     private void kickNonWhitelisted() {
         Set<String> wl = whitelist();
         for (ProxiedPlayer p : ProxyServer.getInstance().getPlayers()) {

@@ -6,7 +6,7 @@
 
     <groupId>de.crafterteam</groupId>
     <artifactId>bungeesystem-parent</artifactId>
-    <version>1.12.5</version>
+    <version>1.12.6</version>
     <packaging>pom</packaging>
     <name>BungeeSystem (Parent)</name>
 

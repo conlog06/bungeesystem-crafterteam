@@ -312,7 +312,7 @@ public final class WebPanel {
                 Thread.sleep(300);
                 return result(true, sender.output.isEmpty() ? List.of("Ausgeführt: /" + line) : sender.output);
             }
-            int id = type.startsWith("link") || type.equals("unlink") || type.endsWith("-send") || type.endsWith("-add") || type.endsWith("-info") || type.endsWith("-report") || type.equals("top") ? 0 : Integer.parseInt(f.getOrDefault("id", "0"));
+            int id = type.startsWith("link") || type.equals("unlink") || type.endsWith("-send") || type.endsWith("-add") || type.endsWith("-info") || type.endsWith("-report") || type.equals("top") || type.equals("maintenance") || type.equals("onlinetime-all") ? 0 : Integer.parseInt(f.getOrDefault("id", "0"));
             switch (type) {
                 case "ticket-reply" -> {
                     String text = f.getOrDefault("text", "").trim();
@@ -446,6 +446,25 @@ public final class WebPanel {
                         } catch (Exception ignored) { }
                         return lines;
                     }).get(5, TimeUnit.SECONDS);
+                    return result(true, out);
+                }
+                case "maintenance" -> {
+                    // Wartung an/aus vom Discord-Bot: args = on | off
+                    boolean on = f.getOrDefault("args", "").trim().equalsIgnoreCase("on");
+                    if (plugin.network() == null || !plugin.network().setMaintenance(on)) return result(false, List.of("Modul maintenance ist aus"));
+                    return result(true, List.of(on ? "Wartung an" : "Wartung aus"));
+                }
+                case "onlinetime-all" -> {
+                    // Saison-Wertung im Discord: Onlinezeit (ms) aller Spieler, die seit args (ms) online waren → name=wert
+                    long since = Long.parseLong(f.getOrDefault("args", "0").trim());
+                    List<String> out = plugin.db().submit(con -> {
+                        List<String> lines = new ArrayList<>();
+                        try (PreparedStatement ps = con.prepareStatement("select name, onlinetime from bs_players where last_join >= ? order by onlinetime desc limit 5000")) {
+                            ps.setLong(1, since);
+                            try (ResultSet rs = ps.executeQuery()) { while (rs.next()) lines.add(rs.getString(1) + "=" + rs.getLong(2)); }
+                        } catch (Exception ignored) { }
+                        return lines;
+                    }).get(10, TimeUnit.SECONDS);
                     return result(true, out);
                 }
                 case "month-report" -> {
