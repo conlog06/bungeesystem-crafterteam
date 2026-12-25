@@ -70,6 +70,11 @@ public final class AutoUpdater {
         }
     }
 
+    /** Geladene, noch nicht installierte Version ("" = keine) */
+    public String pending() {
+        return pending == null ? "" : pending;
+    }
+
     public void check() {
         try {
             File jar = jar();

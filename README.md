@@ -11,6 +11,10 @@ Arbeitet mit derselben MySQL-Datenbank wie das [LobbySystem](https://github.com/
 | `BungeeSystem-x.jar` | `plugins/` des **BungeeCord-Proxys** |
 | `BungeeSystemAddon-x.jar` | `plugins/` jedes **Paper-Servers**, auf dem die GUIs (Reports, Strafen) gehen sollen |
 
+## Neu in 1.13.0
+- Der Proxy meldet seine Version an die Update-Übersicht der Lobby (`/lobbysystem versionen`, LobbySystem ab 2.37).
+- Das Netzwerk-Pack kommt mit LobbySystem 2.37 auch auf Spielservern an – `resourcepack.url` hier einfach leer lassen.
+
 ## Neu in 1.12.4 – Discord-Bot
 - Bot-Aktion `month-report` (neue/aktive Spieler, Bans, Mutes, Kicks, Warns, Reports, Tickets, Shop-Käufe eines Zeitraums) für den Monatsbericht
 - Freundeslisten verknüpfter Spieler gehen an den Bot (Freunde-Alarm per DM)

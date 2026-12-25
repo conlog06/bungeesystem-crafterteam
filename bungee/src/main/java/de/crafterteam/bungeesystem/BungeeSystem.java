@@ -329,6 +329,25 @@ public final class BungeeSystem extends Plugin {
         if (config().getBoolean("sync-server-status", true)) s.schedule(this, this::syncServers, 5, 10, TimeUnit.SECONDS);
         updater = new de.crafterteam.bungeesystem.core.AutoUpdater(this);
         updater.start();
+        // Versions-Übersicht der Lobby (/lobbysystem versionen)
+        s.schedule(this, this::reportVersion, 1, 1, TimeUnit.MINUTES);
+    }
+
+    private void reportVersion() {
+        String version = getDescription().getVersion(), waiting = updater == null ? "" : updater.pending();
+        long now = System.currentTimeMillis();
+        db.submit(con -> {
+            try (var st = con.createStatement()) {
+                st.executeUpdate("create table if not exists ls_plugins (server varchar(64) not null, plugin varchar(64) not null, "
+                        + "version varchar(32) not null, pending varchar(32) not null default '', updated bigint not null default 0, primary key (server, plugin))");
+            }
+            if (de.crafterteam.bungeesystem.core.Database.exec(con, "update ls_plugins set version = ?, pending = ?, updated = ? where server = 'Proxy' and plugin = 'BungeeSystem'",
+                    version, waiting, now) == 0) {
+                de.crafterteam.bungeesystem.core.Database.exec(con, "insert into ls_plugins (server, plugin, version, pending, updated) values ('Proxy', 'BungeeSystem', ?, ?, ?)",
+                        version, waiting, now);
+            }
+            return null;
+        });
     }
 
     private de.crafterteam.bungeesystem.core.AutoUpdater updater;
