@@ -34,12 +34,14 @@ public final class Database {
     private final ExecutorService executor;
     private final List<Connection> all = new ArrayList<>();
     private final ThreadLocal<Connection> local = new ThreadLocal<>();
+    /** Letzte erfolgreiche Nutzung der Verbindung dieses Threads */
+    private final ThreadLocal<Long> lastOk = ThreadLocal.withInitial(() -> 0L);
 
     public Database(Plugin plugin, Configuration c) {
         this.plugin = plugin;
         String props = c.getString("properties", "useSSL=false&allowPublicKeyRetrieval=true&characterEncoding=utf8&serverTimezone=UTC");
         this.url = "jdbc:mysql://" + c.getString("host", "localhost") + ":" + c.getInt("port", 3306) + "/"
-                + c.getString("database", "lobby") + (props.isBlank() ? "" : "?" + props);
+                + c.getString("database", "lobby") + (props.isBlank() ? "?connectTimeout=5000" : "?" + props + (props.contains("connectTimeout") ? "" : "&connectTimeout=5000"));
         this.user = c.getString("user", c.getString("username", "root"));
         this.password = c.getString("password", "");
         int threads = Math.max(1, Math.min(10, c.getInt("pool-size", 3)));
@@ -60,8 +62,13 @@ public final class Database {
 
     private Connection connection() throws SQLException {
         Connection con = local.get();
+        // gerade erst benutzt → keine zusätzliche Prüf-Abfrage vor jeder Aufgabe
+        if (con != null && System.currentTimeMillis() - lastOk.get() < 5_000L) return con;
         if (con != null && con.isValid(2)) return con;
         if (con != null) {
+            synchronized (all) {
+                all.remove(con);
+            }
             try {
                 con.close();
             } catch (SQLException ignored) {
@@ -78,8 +85,11 @@ public final class Database {
     public <T> CompletableFuture<T> submit(SqlTask<T> task) {
         return CompletableFuture.supplyAsync(() -> {
             try {
-                return task.run(connection());
+                T result = task.run(connection());
+                lastOk.set(System.currentTimeMillis());
+                return result;
             } catch (SQLException e) {
+                lastOk.set(0L);   // Verbindung beim nächsten Mal prüfen
                 plugin.getLogger().log(Level.WARNING, "Datenbank-Fehler: " + e.getMessage(), e);
                 throw new RuntimeException(e);
             }
